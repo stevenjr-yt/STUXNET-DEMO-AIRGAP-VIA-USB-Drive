@@ -1833,9 +1833,10 @@ class RemoteControlHandler(BaseHTTPRequestHandler):
     /* Brand Top Bar */
     .topbar { display: flex; flex-direction: column; gap: 12px; margin-bottom: 16px; padding: 14px 16px; background: var(--bg-panel); border: 1px solid var(--border-subtle); border-radius: 14px; }
     .brand-wrap { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-    .brand-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .brand-left { display: flex; align-items: center; gap: 12px; min-width: 0; flex: 1; }
+    .brand-left > div { min-width: 0; flex: 1; }
     .brand-logo { width: 44px; height: 44px; border-radius: 10px; background: #f8fafc; padding: 4px; object-fit: contain; flex-shrink: 0; box-shadow: 0 2px 10px rgba(56, 189, 248, 0.25); }
-    .brand-title { font-size: 16px; font-weight: 900; letter-spacing: 0.03em; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .brand-title { font-size: 14.5px; font-weight: 900; letter-spacing: 0.03em; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .brand-title span { color: var(--accent); }
     .brand-sub { font-size: 11.5px; color: var(--text-muted); margin-top: 2px; }
     .live-pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.35); color: #34d399; font-size: 11px; font-weight: 800; flex-shrink: 0; }
@@ -2154,7 +2155,7 @@ class RemoteControlHandler(BaseHTTPRequestHandler):
       .then(res => res.json())
       .then(d => {
         document.getElementById('disp-hz').innerText = d.freq + " Hz";
-        document.getElementById('disp-rpm').innerText = d.rpm.toLocaleString() + " RPM &bull; " + (d.freq === 1064 ? "NORMAL" : (d.freq > 1064 ? "OVER-SPEED KRITIS!" : "UNDER-SPEED KRITIS!"));
+        document.getElementById('disp-rpm').innerText = d.rpm.toLocaleString() + " RPM • " + (d.freq === 1064 ? "NORMAL" : (d.freq > 1064 ? "OVER-SPEED KRITIS!" : "UNDER-SPEED KRITIS!"));
         document.getElementById('disp-stress').innerText = d.stress + "%";
         document.getElementById('disp-log').innerText = "LOG: " + d.last_action;
         
