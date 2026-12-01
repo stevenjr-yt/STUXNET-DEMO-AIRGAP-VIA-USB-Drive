@@ -44,4 +44,5 @@ Setelah berjalan, buka alamat web console yang ditampilkan di terminal melalui b
 
 ## Lisensi
 
-Proyek ini dirilis di bawah lisensi [MIT](LICENSE).
+**All Rights Reserved** — Lihat file [`LICENSE`](LICENSE).  
+Dilarang menggunakan, menyalin, atau memodifikasi repositori ini tanpa **izin tertulis terlebih dahulu** dari **StevenJr (`stevenjr-yt`)**.
