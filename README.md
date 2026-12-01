@@ -42,6 +42,21 @@ python3 stuxnet_demo.py
 
 Setelah berjalan, buka alamat web console yang ditampilkan di terminal melalui browser di HP atau PC dalam jaringan lokal yang sama.
 
+## Dokumentasi Tampilan
+
+### 1. DCSC Cyber Ops Console — Sabotase SCADA (PC & HP)
+| Tampilan PC | Tampilan HP |
+| --- | --- |
+| ![Sabotase SCADA PC](docs/web_scada_pc.png) | ![Sabotase SCADA HP](docs/web_scada_hp.png) |
+
+### 2. Remote Desktop Realtime & NAS Dadakan (PC)
+| Remote Desktop | NAS Dadakan |
+| --- | --- |
+| ![Remote Desktop PC](docs/web_desktop_pc.png) | ![NAS Dadakan PC](docs/web_nas_pc.png) |
+
+### 3. Terminal Target Saat Demo Dijalankan
+![Terminal Saat Flashdisk Dicolok](docs/terminal_fd_colok.png)
+
 ## Lisensi
 
 **All Rights Reserved** — Lihat file [`LICENSE`](LICENSE).  
