@@ -1,0 +1,7 @@
+python_runtime/
+__pycache__/
+*.pyc
+uploads/
+*.locked
+.DS_Store
+Thumbs.db

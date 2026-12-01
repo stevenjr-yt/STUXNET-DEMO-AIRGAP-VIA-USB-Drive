@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>VirusTotal - File Analysis</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #0b132b;
+    font-family: 'Inter', -apple-system, sans-serif;
+    color: #e2e8f0;
+    padding: 30px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+  }
+  .vt-card {
+    width: 1100px;
+    background: #1c2541;
+    border-radius: 14px;
+    border: 1.5px solid #3a506b;
+    box-shadow: 0 20px 40px rgba(0,0,0,0.5);
+    overflow: hidden;
+  }
+  .vt-header {
+    background: #0b132b;
+    border-bottom: 1.5px solid #3a506b;
+    padding: 18px 28px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .vt-brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .vt-logo-icon {
+    width: 34px;
+    height: 34px;
+    background: #38bdf8;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 900;
+    color: #0b132b;
+    font-size: 18px;
+  }
+  .vt-brand-name {
+    font-size: 20px;
+    font-weight: 800;
+    color: #ffffff;
+    letter-spacing: -0.5px;
+  }
+  .vt-badge {
+    background: rgba(239, 68, 68, 0.2);
+    border: 1px solid #ef4444;
+    color: #f87171;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 6px 14px;
+    border-radius: 20px;
+    text-transform: uppercase;
+  }
+
+  .vt-body { padding: 32px 36px; }
+  .vt-score-row {
+    display: flex;
+    align-items: center;
+    gap: 28px;
+    margin-bottom: 28px;
+    padding-bottom: 24px;
+    border-bottom: 1px solid #3a506b;
+  }
+  .score-circle {
+    width: 100px;
+    height: 100px;
+    border-radius: 50%;
+    border: 6px solid #ef4444;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: rgba(239, 68, 68, 0.1);
+  }
+  .score-num { font-size: 32px; font-weight: 900; color: #ef4444; line-height: 1; }
+  .score-total { font-size: 13px; color: #94a3b8; font-weight: 700; }
+  .score-meta h1 { font-size: 24px; font-weight: 800; color: #ffffff; margin-bottom: 6px; }
+  .score-meta p { font-size: 14px; color: #94a3b8; line-height: 1.5; }
+  .vt-tags { display: flex; gap: 8px; margin-top: 10px; }
+  .tag {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 10px;
+    border-radius: 6px;
+    background: #2b395b;
+    color: #7dd3fc;
+  }
+
+  .grid-hashes {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 28px;
+  }
+  .hash-box {
+    background: #0b132b;
+    border: 1px solid #3a506b;
+    border-radius: 10px;
+    padding: 14px 18px;
+  }
+  .hash-label { font-size: 11.5px; font-weight: 700; color: #7dd3fc; text-transform: uppercase; margin-bottom: 4px; }
+  .hash-val { font-family: 'JetBrains Mono', monospace; font-size: 13px; color: #f1f5f9; word-break: break-all; }
+
+  .vendor-detections {
+    background: #0b132b;
+    border: 1px solid #3a506b;
+    border-radius: 10px;
+    padding: 18px;
+  }
+  .vendor-title { font-size: 14px; font-weight: 700; color: #ffffff; margin-bottom: 12px; }
+  .vendor-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+  }
+  .vendor-item {
+    background: #1c2541;
+    border: 1px solid #2b395b;
+    padding: 8px 12px;
+    border-radius: 6px;
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+  }
+  .vendor-name { font-weight: 700; color: #cbd5e1; }
+  .vendor-status { font-weight: 700; color: #ef4444; }
+</style>
+</head>
+<body>
+
+<div class="vt-card">
+  <div class="vt-header">
+    <div class="vt-brand">
+      <div class="vt-logo-icon">VT</div>
+      <div class="vt-brand-name">VirusTotal Intelligence Report</div>
+    </div>
+    <div class="vt-badge">THREAT IDENTIFIED: MALICIOUS</div>
+  </div>
+
+  <div class="vt-body">
+    <div class="vt-score-row">
+      <div class="score-circle">
+        <span class="score-num">68</span>
+        <span class="score-total">/ 70</span>
+      </div>
+      <div class="score-meta">
+        <h1>Win32.Worm.Stuxnet (Main Dropper: ~wtr4141.tmp)</h1>
+        <p>Sampel worm industri penyerang PLC Siemens Simatic WinCC & fasilitas pengayaan nuklir Natanz.</p>
+        <div class="vt-tags">
+          <span class="tag">WORM</span>
+          <span class="tag">ROOTKIT</span>
+          <span class="tag">ICS/SCADA EXPLOIT</span>
+          <span class="tag">SIGNED: REALTEK SEMICONDUCTOR</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid-hashes">
+      <div class="hash-box">
+        <div class="hash-label">SHA-256 Hash Utama</div>
+        <div class="hash-val">58394e1d7d079ebcb808f97b538f88836ecbc164fc564a935beab0ab23c6d595</div>
+      </div>
+      <div class="hash-box">
+        <div class="hash-label">MD5 Hash</div>
+        <div class="hash-val">8b19a16f2c03cf86bf9a5ba5a8ffbe38</div>
+      </div>
+      <div class="hash-box">
+        <div class="hash-label">Target Kerentanan (CVEs)</div>
+        <div class="hash-val">CVE-2010-2568 (LNK), CVE-2010-2729 (Spooler), CVE-2010-2772 (WinCC)</div>
+      </div>
+      <div class="hash-box">
+        <div class="hash-label">Sertifikat Digital Digital Signature</div>
+        <div class="hash-val">Realtek Semiconductor Corp. (Stolen Valid Private Key)</div>
+      </div>
+    </div>
+
+    <div class="vendor-detections">
+      <div class="vendor-title">Hasil Deteksi Mesin Antivirus Terkemuka:</div>
+      <div class="vendor-grid">
+        <div class="vendor-item"><span class="vendor-name">Kaspersky</span><span class="vendor-status">Worm.Win32.Stuxnet</span></div>
+        <div class="vendor-item"><span class="vendor-name">Microsoft</span><span class="vendor-status">Trojan:Win32/Stuxnet</span></div>
+        <div class="vendor-item"><span class="vendor-name">Symantec</span><span class="vendor-status">W32.Stuxnet</span></div>
+        <div class="vendor-item"><span class="vendor-name">CrowdStrike</span><span class="vendor-status">win/stuxnet.orig</span></div>
+        <div class="vendor-item"><span class="vendor-name">ESET-NOD32</span><span class="vendor-status">Win32/Stuxnet.A</span></div>
+        <div class="vendor-item"><span class="vendor-name">FireEye / Trellix</span><span class="vendor-status">Stuxnet.Olympic</span></div>
+        <div class="vendor-item"><span class="vendor-name">Sophos</span><span class="vendor-status">Troj/Stuxnet-A</span></div>
+        <div class="vendor-item"><span class="vendor-name">TrendMicro</span><span class="vendor-status">WORM_STUXNET.A</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>

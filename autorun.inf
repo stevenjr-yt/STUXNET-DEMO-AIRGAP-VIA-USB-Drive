@@ -1,0 +1,5 @@
+[AutoRun]
+open=demo_stuxnet_kelompok3/run_demo.sh
+action=Jalankan Simulasi Stuxnet Kelompok 3 (CVE-2010-2568 Demo)
+icon=demo_stuxnet_kelompok3/slides_assets/natanz_centrifuge_sabotage.png
+label=STUXNET_AIRGAP_DEMO
