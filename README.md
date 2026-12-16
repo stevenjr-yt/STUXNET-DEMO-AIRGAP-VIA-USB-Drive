@@ -62,13 +62,19 @@ perlu tahu IP lokal laptop. Saat belum ada sesi, halaman menampilkan **BELUM ADA
 begitu flashdisk dicolok dan demo dimulai, status berubah menjadi **SESI AKTIF / LIVE**
 dan kontrol langsung aktif.
 
-### Update flashdisk (Windows)
+### Menjalankan langsung dari Flashdisk (Windows)
 
-1. Jalankan [`UPDATE_FLASHDISK.bat`](UPDATE_FLASHDISK.bat) dari folder repo/hasil download.
-2. Script menyalin `stuxnet_demo.py` terbaru ke semua drive yang punya folder
-   `demo_stuxnet_kelompok3`.
-3. Colok flashdisk ke laptop presenter, jalankan `WATCHER_AUTO_COLOK_WINDOWS.bat`.
-4. Buka `https://stuxnet.cysecdarmajaya.my.id` dari HP/PC mana pun (internet).
+1. Colok flashdisk, buka folder `STUXNET UPDATE` (atau `demo_stuxnet_kelompok3`).
+2. Klik [`START_DEMO_WINDOWS.bat`](START_DEMO_WINDOWS.bat) → izinkan **Run as Administrator**.
+   - Script otomatis mematikan proses demo lama, membuka port `8080` di firewall,
+     lalu menjalankan demo di jendela terpisah.
+   - Jendela terminal boleh **ditutup** — demo tetap berjalan di latar belakang.
+3. Buka `https://stuxnet.cysecdarmajaya.my.id` dari HP/PC mana pun (internet).
+4. Opsional: jalankan `WATCHER_AUTO_COLOK_WINDOWS.bat` untuk auto-start saat flashdisk dicolok.
+
+> Catatan audio: sirine & alert diputar lewat **Windows MCI** dengan cadangan `winsound`
+> dan beep sistem, sekaligus otomatis membuka mute speaker. Riwayat percobaan audio
+> tersimpan di `%TEMP%\stuxnet_audio.log`.
 
 > Catatan: efek **Alert Darurat** sengaja menyertakan kedip kecerahan (100% ↔ 10%)
 > sesuai simulasi asli. Matikan tombol alert untuk menghentikan blackout berkedip.

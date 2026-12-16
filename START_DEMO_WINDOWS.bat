@@ -38,20 +38,43 @@ if %errorlevel% equ 0 set "PY_CMD=python"
 
 if "%PY_CMD%"=="" set "PY_CMD=python"
 
-:: 5. JALANKAN DEMO
+:: 4b. HENTIKAN PROSES DEMO LAMA (supaya versi baru benar-benar dipakai)
+wmic process where "name='python.exe' and commandline like '%%stuxnet_demo%%'" call terminate >nul 2>&1
+wmic process where "name='pythonw.exe' and commandline like '%%stuxnet_demo%%'" call terminate >nul 2>&1
+timeout /t 1 /nobreak >nul
+
+:: 5. AUTO-INSTALL PIL/PILLOW (untuk screenshot desktop)
+echo.
+echo =======================================================================
+echo    [KELOMPOK 3] CHECKING DEPENDENCIES...
+echo =======================================================================
+"%PY_CMD%" -c "import PIL" >nul 2>&1
+if %errorlevel% neq 0 (
+    echo [!] PIL/Pillow tidak ditemukan. Installing...
+    "%PY_CMD%" -m pip install --upgrade pip >nul 2>&1
+    "%PY_CMD%" -m pip install Pillow --quiet
+    if %errorlevel% equ 0 (
+        echo [OK] Pillow berhasil diinstall!
+    ) else (
+        echo [!] Gagal install Pillow. Desktop screenshot mungkin tidak jalan.
+        echo [!] Demo tetap bisa jalan, hanya fitur screenshot yang disable.
+    )
+) else (
+    echo [OK] PIL/Pillow sudah terinstall.
+)
+
+:: 6. JALANKAN DEMO DI JENDELA TERPISAH (terminal boleh ditutup, demo tetap jalan)
 cls
 echo =======================================================================
-echo    [KELOMPOK 3] MEMULAI SIMULASI STUXNET & SABOTASE SCADA...
+echo    [KELOMPOK 3] MEMULAI SIMULASI STUXNET - SABOTASE SCADA...
 echo    Port 8080: DIBUKA DI FIREWALL (Siap di-remote dari HP!)
 echo =======================================================================
 echo.
+echo [i] Demo dijalankan di jendela terpisah (layar kokpit korban).
+echo [i] Jendela ini boleh DITUTUP, demo tetap jalan di latar belakang.
+echo.
 
-"%PY_CMD%" "%DEMO_DIR%stuxnet_demo.py"
+powershell -NoProfile -ExecutionPolicy Bypass -Command "Start-Process -FilePath '%PY_CMD%' -ArgumentList 'stuxnet_demo.py' -WorkingDirectory '%DEMO_DIR%' -WindowStyle Normal"
 
-if %errorlevel% neq 0 (
-    echo.
-    echo =======================================================================
-    echo  [!] Simulasi selesai atau terjadi kendala.
-    echo =======================================================================
-    pause
-)
+timeout /t 3 /nobreak >nul
+exit /b 0

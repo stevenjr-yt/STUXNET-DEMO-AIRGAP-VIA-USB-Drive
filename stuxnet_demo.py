@@ -244,31 +244,184 @@ def _alert_effects_worker():
                 stderr=subprocess.DEVNULL,
             )
 
+_WIN_UNMUTE_PS = r'''
+Add-Type -TypeDefinition @"
+using System;
+using System.Runtime.InteropServices;
+[Guid("5CDF2C82-841E-4546-9722-0CF74078229A"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+interface IAudioEndpointVolume {
+  int RegisterControlChangeNotify(IntPtr p);
+  int UnregisterControlChangeNotify(IntPtr p);
+  int GetChannelCount(out uint c);
+  int SetMasterVolumeLevel(float f, Guid g);
+  int SetMasterVolumeLevelScalar(float f, Guid g);
+  int GetMasterVolumeLevel(out float f);
+  int GetMasterVolumeLevelScalar(out float f);
+  int SetChannelVolumeLevel(uint n, float f, Guid g);
+  int SetChannelVolumeLevelScalar(uint n, float f, Guid g);
+  int GetChannelVolumeLevel(uint n, out float f);
+  int GetChannelVolumeLevelScalar(uint n, out float f);
+  int SetMute([MarshalAs(UnmanagedType.Bool)] bool m, Guid g);
+  int GetMute([MarshalAs(UnmanagedType.Bool)] out bool m);
+}
+[Guid("D666063F-1587-4E43-81F1-B948E807363F"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+interface IMMDevice {
+  int Activate(ref Guid id, int ctx, IntPtr p, [MarshalAs(UnmanagedType.IUnknown)] out object o);
+  int OpenPropertyStore(int a, out IntPtr p);
+  int GetId([MarshalAs(UnmanagedType.LPWStr)] out string s);
+  int GetState(out int s);
+}
+[Guid("A95664D2-9614-4F35-A746-DE8DB63617E6"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+interface IMMDeviceEnumerator {
+  int EnumAudioEndpoints(int f, int m, out IntPtr p);
+  int GetDefaultAudioEndpoint(int f, int r, out IMMDevice d);
+}
+[ComImport, Guid("BCDE0395-E52F-467C-8E3D-C4579291692E")]
+class MMDeviceEnumeratorComObject { }
+public class AudioFix {
+  public static void Run() {
+    var en = (IMMDeviceEnumerator)(new MMDeviceEnumeratorComObject());
+    IMMDevice dev;
+    en.GetDefaultAudioEndpoint(0, 1, out dev);
+    Guid iid = typeof(IAudioEndpointVolume).GUID;
+    object o;
+    dev.Activate(ref iid, 23, IntPtr.Zero, out o);
+    var v = (IAudioEndpointVolume)o;
+    v.SetMute(false, Guid.Empty);
+    v.SetMasterVolumeLevelScalar(1.0f, Guid.Empty);
+  }
+}
+"@
+[AudioFix]::Run()
+'''
+
+_AUDIO_LOG_PATH = os.path.join(tempfile.gettempdir(), "stuxnet_audio.log")
+
+def _audio_log(msg):
+    """Catat hasil percobaan audio ke %TEMP%\\stuxnet_audio.log (untuk diagnosa)."""
+    try:
+        with open(_AUDIO_LOG_PATH, "a", encoding="utf-8", errors="replace") as f_log:
+            f_log.write("%s  %s\n" % (time.strftime("%Y-%m-%d %H:%M:%S"), msg))
+    except Exception:
+        pass
+
+def _win_force_unmute():
+    """Paksa speaker Windows keluar dari mode mute (bukan cuma menaikkan volume)."""
+    if os.name != "nt":
+        return
+    try:
+        ps_path = os.path.join(tempfile.gettempdir(), "stuxnet_unmute.ps1")
+        with open(ps_path, "w", encoding="utf-8") as f_out:
+            f_out.write(_WIN_UNMUTE_PS)
+        proc = subprocess.Popen(
+            ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", ps_path],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+        )
+
+        def _log_unmute_result():
+            try:
+                _out, _err = proc.communicate(timeout=30)
+                _err_txt = (_err or b"").decode("utf-8", "replace").strip()
+                _audio_log("unmute rc=%s %s" % (proc.returncode, _err_txt[:300]))
+            except Exception as _exc:
+                _audio_log("unmute tidak selesai: %s" % _exc)
+
+        threading.Thread(target=_log_unmute_result, daemon=True).start()
+    except Exception as exc:
+        _audio_log("unmute tidak bisa dijalankan: %s" % exc)
+
+def _win_mci_send(cmd):
+    import ctypes
+    buf = ctypes.create_unicode_buffer(512)
+    rc = ctypes.windll.winmm.mciSendStringW(cmd, buf, 511, None)
+    return rc, buf.value
+
+def _win_mci_error_text(rc):
+    try:
+        import ctypes
+        buf = ctypes.create_unicode_buffer(512)
+        if ctypes.windll.winmm.mciGetErrorStringW(rc, buf, 511):
+            return buf.value
+    except Exception:
+        pass
+    return "unknown"
+
+def _win_mci_stop(alias):
+    try:
+        _win_mci_send("stop " + alias)
+        _win_mci_send("close " + alias)
+    except Exception:
+        pass
+
+def _win_mci_play_loop(alias, wav_path):
+    """Putar WAV berulang lewat Windows MCI (winmm). Return True kalau device menerima."""
+    try:
+        _win_mci_stop(alias)
+        rc, _ = _win_mci_send('open "%s" type waveaudio alias %s' % (wav_path, alias))
+        if rc != 0:
+            _audio_log("MCI open gagal rc=%d (%s)" % (rc, _win_mci_error_text(rc)))
+            return False
+        rc, _ = _win_mci_send("play %s repeat" % alias)
+        if rc != 0:
+            _audio_log("MCI play gagal rc=%d (%s)" % (rc, _win_mci_error_text(rc)))
+            _win_mci_send("close " + alias)
+            return False
+        return True
+    except Exception as exc:
+        _audio_log("MCI exception: %s" % exc)
+        return False
+
+# Cadangan terakhir: nada bawaan Windows (tanpa file, hampir selalu berbunyi).
+_WIN_BEEP_PATTERNS = {
+    "siren": [(900, 240), (1400, 320)],
+    "alert_sound": [(520, 130), (760, 130), (1000, 130), (1180, 170), (1000, 130), (760, 130)],
+}
+
+def _win_beep_loop_worker(channel_key):
+    ch = _AUDIO_CHANNELS[channel_key]
+    stop_event = ch["stop_event"]
+    pattern = _WIN_BEEP_PATTERNS.get(channel_key, [(1000, 300)])
+    try:
+        import winsound
+    except Exception as exc:
+        _audio_log("beep fallback tidak tersedia: %s" % exc)
+        return
+    while not stop_event.is_set():
+        for freq, dur in pattern:
+            if stop_event.is_set():
+                break
+            try:
+                winsound.Beep(int(freq), int(dur))
+            except Exception:
+                time.sleep(dur / 1000.0)
+
 def _start_wav_loop(channel_key, state_key, volume_label, wav_path):
     ch = _AUDIO_CHANNELS[channel_key]
     ch["stop_event"].clear()
     STATE[state_key] = True
     STATE["current_volume"] = volume_label
+    # Alarm harus terdengar walau speaker sebelumnya di-mute dari tombol Mute.
+    if os.name == "nt":
+        _win_force_unmute()
+        STATE["volume_muted"] = False
     set_system_volume("max")
     if os.name == "nt":
-        played = False
+        alias = "stux_" + channel_key
+        if _win_mci_play_loop(alias, wav_path):
+            _audio_log("main lewat MCI OK (%s) %s" % (channel_key, wav_path))
+            return
         try:
             import winsound
             winsound.PlaySound(wav_path, winsound.SND_FILENAME | winsound.SND_ASYNC | winsound.SND_LOOP)
-            played = True
-        except Exception as e:
-            print(f"[AUDIO] winsound.PlaySound gagal ({e}), mencoba PowerShell SoundPlayer...")
-        if not played:
-            try:
-                safe_path = wav_path.replace("'", "''")
-                ps_cmd = f"$p = New-Object System.Media.SoundPlayer('{safe_path}'); $p.PlayLooping(); while ($true) {{ Start-Sleep -Seconds 1 }}"
-                ch["win_ps_proc"] = subprocess.Popen(
-                    ["powershell", "-NoProfile", "-Command", ps_cmd],
-                    stdout=subprocess.DEVNULL,
-                    stderr=subprocess.DEVNULL,
-                )
-            except Exception as e:
-                print(f"[AUDIO] PowerShell SoundPlayer gagal: {e}")
+            _audio_log("main lewat winsound (%s)" % channel_key)
+            return
+        except Exception as exc:
+            _audio_log("winsound gagal (%s): %s" % (channel_key, exc))
+        if not (ch["thread"] and ch["thread"].is_alive()):
+            ch["thread"] = threading.Thread(target=_win_beep_loop_worker, args=(channel_key,), daemon=True)
+            ch["thread"].start()
+        _audio_log("main lewat beep fallback (%s)" % channel_key)
     else:
         if not (ch["thread"] and ch["thread"].is_alive()):
             ch["thread"] = threading.Thread(target=_linux_wav_loop_worker, args=(channel_key, wav_path), daemon=True)
@@ -280,6 +433,7 @@ def _stop_wav_loop(channel_key, state_key, volume_label):
     STATE[state_key] = False
     STATE["current_volume"] = volume_label
     if os.name == "nt":
+        _win_mci_stop("stux_" + channel_key)
         try:
             import winsound
             winsound.PlaySound(None, winsound.SND_PURGE)
@@ -438,26 +592,33 @@ def capture_screen_jpeg(quality=55, max_w=1024):
     except Exception:
         pass
 
-    # 2. Fallback PowerShell .NET System.Drawing Graphics.CopyFromScreen
+    # 2. Fallback PowerShell -> JPEG dikirim sebagai teks base64 (lebih aman
+    #    daripada menulis byte mentah ke stdout)
     if os.name == "nt":
         try:
             ps = (
-                "[Reflection.Assembly]::LoadWithPartialName('System.Drawing') | Out-Null; "
-                "[Reflection.Assembly]::LoadWithPartialName('System.Windows.Forms') | Out-Null; "
-                "$b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds; "
-                "$bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height; "
-                "$g = [System.Drawing.Graphics]::FromImage($bmp); "
-                "$g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size); "
-                "$ms = New-Object System.IO.MemoryStream; "
-                "$bmp.Save($ms, [System.Drawing.Imaging.ImageFormat]::Jpeg); "
-                "[Console]::OpenStandardOutput().Write($ms.ToArray(), 0, $ms.Length); "
-                "$g.Dispose(); $bmp.Dispose(); $ms.Dispose();"
+                "Add-Type -AssemblyName System.Drawing; "
+                "Add-Type -AssemblyName System.Windows.Forms; "
+                "$b=[System.Windows.Forms.Screen]::PrimaryScreen.Bounds; "
+                "$bmp=New-Object System.Drawing.Bitmap($b.Width,$b.Height); "
+                "$g=[System.Drawing.Graphics]::FromImage($bmp); "
+                "$g.CopyFromScreen($b.Location,[System.Drawing.Point]::Empty,$b.Size); "
+                "$ms=New-Object System.IO.MemoryStream; "
+                "$bmp.Save($ms,[System.Drawing.Imaging.ImageFormat]::Jpeg); "
+                "[Console]::Write([Convert]::ToBase64String($ms.ToArray())); "
+                "$g.Dispose();$bmp.Dispose();$ms.Dispose();"
             )
-            res = subprocess.check_output(["powershell", "-NoProfile", "-Command", ps])
-            if res and len(res) > 200:
-                SCREEN_CACHE["bytes"] = res
+            res = subprocess.check_output(
+                ["powershell", "-NoProfile", "-NonInteractive", "-Command", ps],
+                stderr=subprocess.DEVNULL,
+                timeout=8,
+            )
+            encoded = res.decode("ascii", errors="ignore").strip()
+            data = base64.b64decode(encoded) if encoded else b""
+            if data.startswith(b"\xff\xd8") and len(data) > 1000:
+                SCREEN_CACHE["bytes"] = data
                 SCREEN_CACHE["ts"] = now
-                return res
+                return data
         except Exception:
             pass
 
@@ -617,24 +778,42 @@ def set_system_volume(action):
         return
 
     if os.name == "nt":
+        # VK_VOLUME_MUTE/DOWN/UP = 0xAD/0xAE/0xAF. SendKeys([char]173)=dll
+        # kode virtual-key, bukan karakter, jadi sering tidak berefek.
+        vks = {"mute": 0xAD, "up": 0xAF, "down": 0xAE, "max": 0xAF, "min": 0xAE}
+        counts = {"mute": 1, "up": 10, "down": 10, "max": 50, "min": 50}
+        if action not in vks:
+            return
+        done = False
+        try:
+            import ctypes
+            u32 = ctypes.windll.user32
+            for _ in range(counts[action]):
+                u32.keybd_event(vks[action], 0, 0, 0)
+                u32.keybd_event(vks[action], 0, 0x0002, 0)
+            done = True
+        except Exception:
+            done = False
+        if not done:
+            special = {0xAD: "VOLUME_MUTE", 0xAE: "VOLUME_DOWN", 0xAF: "VOLUME_UP"}[vks[action]]
+            ps = ('Add-Type -AssemblyName System.Windows.Forms; '
+                  'for($i=0;$i -lt %d;$i++){[System.Windows.Forms.SendKeys]::SendWait("{%s}")}'
+                  % (counts[action], special))
+            try:
+                subprocess.Popen(["powershell", "-NoProfile", "-Command", ps])
+            except Exception:
+                pass
         if action == "mute":
-            cmd = 'powershell -NoProfile -c "(New-Object -ComObject Wscript.Shell).SendKeys([char]173)"'
-            STATE["current_volume"] = "MUTE (SENYAP)"
+            STATE["volume_muted"] = not bool(STATE.get("volume_muted", False))
+            STATE["current_volume"] = "MUTE (SENYAP)" if STATE["volume_muted"] else "UNMUTE"
         elif action == "up":
-            cmd = 'powershell -NoProfile -c "$ws = New-Object -ComObject Wscript.Shell; 1..10 | % { $ws.SendKeys([char]175) }"'
             STATE["current_volume"] = "+10%"
         elif action == "down":
-            cmd = 'powershell -NoProfile -c "$ws = New-Object -ComObject Wscript.Shell; 1..10 | % { $ws.SendKeys([char]174) }"'
             STATE["current_volume"] = "-10%"
         elif action == "max":
-            cmd = 'powershell -NoProfile -c "$ws = New-Object -ComObject Wscript.Shell; 1..50 | % { $ws.SendKeys([char]175) }"'
             STATE["current_volume"] = "100% (MAKSIMAL)"
         elif action == "min":
-            cmd = 'powershell -NoProfile -c "$ws = New-Object -ComObject Wscript.Shell; 1..50 | % { $ws.SendKeys([char]174) }"'
             STATE["current_volume"] = "0% (MINIMAL)"
-        else:
-            return
-        subprocess.Popen(cmd, shell=True)
     else:
         if action == "mute":
             subprocess.Popen("pactl set-sink-mute @DEFAULT_SINK@ toggle 2>/dev/null || amixer set Master toggle", shell=True)
@@ -2710,6 +2889,10 @@ def _sync_state_to_server():
         time.sleep(0.5)
 
 def main():
+    # Pastikan speaker laptop tidak dalam kondisi mute sebelum demo dimulai.
+    if os.name == "nt":
+        _win_force_unmute()
+
     # Start Web Remote Controller Background Server (Port 8080)
     ok, port = start_remote_server(8080)
     
