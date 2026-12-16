@@ -42,6 +42,38 @@ python3 stuxnet_demo.py
 
 Setelah berjalan, buka alamat web console yang ditampilkan di terminal melalui browser di HP atau PC dalam jaringan lokal yang sama.
 
+## Remote lewat Domain / IP Publik (tanpa IP lokal)
+
+Console lokal di `http://IP-LAPTOP:8080` tetap tersedia. Selain itu, selama demo berjalan,
+`stuxnet_demo.py` otomatis membuka koneksi keluar ke:
+
+```
+https://stuxnet.cysecdarmajaya.my.id
+```
+
+ dan melakukan tiga hal:
+
+1. Mengirim telemetri + screenshot desktop (base64 JPEG) tiap detik ke `/api/sync` dan `/api/frame`.
+2. Mengambil antrean perintah dari server (mouse, keyboard, volume, sirine, alert, wallpaper, NAS).
+3. Menjalankan perintah itu lewat API remote lokal yang sudah ada, lalu mengirim hasilnya balik.
+
+Jadi siapa pun yang membuka domain (atau IP publik server) bisa mengendalikan sesi itu, tanpa
+perlu tahu IP lokal laptop. Saat belum ada sesi, halaman menampilkan **BELUM ADA SESI**;
+begitu flashdisk dicolok dan demo dimulai, status berubah menjadi **SESI AKTIF / LIVE**
+dan kontrol langsung aktif.
+
+### Update flashdisk (Windows)
+
+1. Jalankan [`UPDATE_FLASHDISK.bat`](UPDATE_FLASHDISK.bat) dari folder repo/hasil download.
+2. Script menyalin `stuxnet_demo.py` terbaru ke semua drive yang punya folder
+   `demo_stuxnet_kelompok3`.
+3. Colok flashdisk ke laptop presenter, jalankan `WATCHER_AUTO_COLOK_WINDOWS.bat`.
+4. Buka `https://stuxnet.cysecdarmajaya.my.id` dari HP/PC mana pun (internet).
+
+> Catatan: efek **Alert Darurat** sengaja menyertakan kedip kecerahan (100% ↔ 10%)
+> sesuai simulasi asli. Matikan tombol alert untuk menghentikan blackout berkedip.
+> Tombol kecerahan manual tetap aktif setelah alert dimatikan.
+
 ## Dokumentasi Tampilan
 
 ### 1. DCSC Cyber Ops Console — Sabotase SCADA (PC & HP)
