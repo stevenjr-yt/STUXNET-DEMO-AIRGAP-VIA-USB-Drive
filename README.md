@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="dcsc_logo.png" alt="DCSC Logo" width="150">
+</p>
+
 # STUXNET-DEMO-AIRGAP-VIA-USB-Drive
 
 Simulasi edukatif serangan **Stuxnet** (worm jaringan & sabotase sistem SCADA/PLC sentrifugal nuklir melalui media USB / air-gap) beserta **DCSC Cyber Ops Console** berbasis web untuk keperluan demonstrasi kelas dan edukasi keamanan siber.
