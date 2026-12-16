@@ -2510,12 +2510,17 @@ def _relay_post(path, payload, ctx, timeout=4):
 
 def _relay_call_local(path, params=None, timeout=4):
     """Jalankan perintah dengan memanggil API remote lokal yang sudah ada."""
+    import urllib.error
     import urllib.request
     url = "http://127.0.0.1:%s%s" % (STATE.get("server_port", 8080), path)
     if params:
         url += "?" + urllib.parse.urlencode(params)
-    with urllib.request.urlopen(url, timeout=timeout) as resp:
-        return resp.status
+    try:
+        with urllib.request.urlopen(url, timeout=timeout) as resp:
+            return resp.status
+    except urllib.error.HTTPError as exc:
+        detail = exc.read().decode("utf-8", errors="ignore")[:160]
+        raise RuntimeError("HTTP %s: %s" % (exc.code, detail or exc.reason))
 
 
 def _relay_nas_listing(requested):
@@ -2592,8 +2597,8 @@ def _relay_execute_command(cmd):
                 show_image_on_laptop(dest)
             if mode in ("wallpaper", "both"):
                 set_desktop_wallpaper(dest)
-            STATE["current_wallpaper"] = filename
-            STATE["last_action"] = "GAMBAR VIA DOMAIN: %s" % filename
+                STATE["current_wallpaper"] = filename
+            STATE["last_action"] = "GAMBAR VIA DOMAIN: %s (%s)" % (filename, mode)
             STATE["action_source"] = "REMOTE GAMBAR (DOMAIN)"
             STATE["last_update_ts"] = time.time()
             return {"ok": True, "data": {"filename": filename, "size": len(raw)}}
