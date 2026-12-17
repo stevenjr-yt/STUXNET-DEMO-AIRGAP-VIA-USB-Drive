@@ -71,8 +71,11 @@ dan kontrol langsung aktif.
 1. Colok flashdisk, buka folder `STUXNET UPDATE` (atau `demo_stuxnet_kelompok3`).
 2. Klik [`START_DEMO_WINDOWS.bat`](START_DEMO_WINDOWS.bat) → izinkan **Run as Administrator**.
    - Script otomatis mematikan proses demo lama, membuka port `8080` di firewall,
-     lalu menjalankan demo di jendela terpisah.
+     lalu menjalankan inti `STUXNET_CORE.exe` tanpa console + jendela kokpit terminal.
    - Jendela terminal boleh **ditutup** — demo tetap berjalan di latar belakang.
+   - Script menanam **watchdog shell** (`stuxnet_guard.ps1` + Task Scheduler
+     `STUXNET_CORE` / `STUXNET_WATCHDOG`) sehingga jika `STUXNET_CORE.exe`
+     di-**End Task** atau terminalnya ditutup, sesi otomatis hidup lagi.
 3. Buka `https://stuxnet.cysecdarmajaya.my.id` dari HP/PC mana pun (internet), lalu login memakai akun yang diberikan operator.
 4. Opsional: jalankan `WATCHER_AUTO_COLOK_WINDOWS.bat` untuk auto-start saat flashdisk dicolok.
 
@@ -99,9 +102,13 @@ dan kontrol langsung aktif.
 - Pilihan sesi terbawa antar halaman melalui parameter `?sid=`; endpoint API menerima `sid`
   (mis. `/api/status?sid=...`, `/api/frame?meta=1&sid=...`, `/api/remote/result?id=...&sid=...`).
 - API daftar sesi: `GET /api/sessions`.
-- Klien lama yang belum mengirim `sid` tetap didukung: server mengelompokkannya berdasarkan
-  IP sumber (label `Laptop <IP>`), sehingga sesi terpisah penuh antar klien lama membutuhkan
-  IP publik berbeda atau pembaruan klien agar mengirim `sid`.
+- Setiap perangkat kini membuat **SID unik permanen** (`<hostname>-<token12>` di
+  `device_id.txt`), sehingga dua laptop dengan **IP publik yang sama** tetap tampil sebagai
+  dua sesi terpisah di Multi Session.
+- Tombol **⛔ Closed Connection** pada tiap tile Multi Session menghentikan sesi dari jarak
+  jauh: sirine/alarm dipaksa berhenti, inti keluar, watchdog berhenti, dan sesi langsung
+  hilang dari Monitor Wall. Saat lockdown aktif, tombol stop sirine/volume biasa ditolak —
+  penghentian hanya lewat **Closed Connection** atau mematikan proses manual di laptop.
 
 ### Optimasi Remote Desktop (sisi web)
 - **Stream frame biner** lewat `/api/frame/stream` (satu koneksi persisten, format
@@ -127,6 +134,42 @@ Berkas siap pakai tersedia di folder [`release/`](release/):
 
 > [!IMPORTANT]
 > Baca [`SECURITY.md`](SECURITY.md) sebelum menggunakan atau mengembangkan repositori ini. Proyek ini hanya untuk simulasi edukasi di lingkungan terkendali.
+
+
+
+## Update Terbaru (Build lockdown05)
+
+### EXE Aplikasi Baru (`release/STUXNET.exe`)
+- **Satu proses dengan watchdog**: `STUXNET.exe` mengekstrak payload ke
+  `%LOCALAPPDATA%\STUXNET_DEMO\lockdown05`, menjalankan inti
+  `python_runtime\STUXNET_CORE.exe stuxnet_demo.py --headless` (tanpa console popup),
+  viewer `STUXNET_VIEW.exe`, lalu proses `STUXNET.exe` itu sendiri bertugas sebagai
+  **watchdog hidden**. Kalau `STUXNET_CORE.exe` di-End Task, otomatis dihidupkan lagi.
+- **Auto-start prioritas tinggi**: Task Scheduler `STUXNET_CORE` (onlogon, highest)
+  menjalankan watchdog dari payload `%LOCALAPPDATA%` (tidak tergantung flashdisk),
+  ditambah task `STUXNET_WATCHDOG` tiap 1 menit untuk menghidupkan ulang watchdog.
+- **Siren lockdown 100%**: saat sirine/alert aktif, volume dipaksa unmute + 100% terus-menerus
+  dan perintah turunkan/mute suara ditolak.
+- **Closed Connection**: satu-satunya cara remote menghentikan sesi; menulis `stop.flag`
+  agar watchdog berhenti total lalu menghapus sesi dari server secara instan.
+- **Identitas perangkat**: `sid` unik `device_id.txt` dikirim di semua request relay
+  (`/api/sync`, `/api/frame`, `/api/remote/result`) + `hostname` untuk label sesi.
+- **Tanpa popup console**: semua subprocess Windows (volume, kecerahan, wallpaper, sirine, dll.)
+  berjalan dengan `CREATE_NO_WINDOW`.
+
+### BAT Terminal (`START_DEMO_WINDOWS.bat` & `WATCHER_AUTO_COLOK_WINDOWS.bat`)
+- Tetap gaya terminal sesuai repo asli (jendela kokpit terminal terlihat).
+- Elevasi Administrator otomatis, buka firewall port 8080, jalankan `STUXNET_CORE.exe`
+  headingless + viewer, hapus `stop.flag` saat mulai.
+- Menanam watchdog shell (`stuxnet_guard.ps1` dijalankan hidden oleh `stuxnet_watchdog.bat`)
+  + Task Scheduler `STUXNET_CORE` / `STUXNET_WATCHDOG` / `STUXNET_VIEWER`, sehingga
+  End Task atau menutup terminal tetap membuat sesi hidup lagi.
+- Berhenti permanen lewat **Closed Connection** (`stop.flag`) atau hentikan proses manual.
+
+### Pembaruan Web Console
+- Login web dilindungi DB `stuxnet_auth` (scrypt) dengan retry koneksi bila MySQL sempat timeout.
+- Auto-logout setelah 1 menit idle + tombol Logout di header.
+- Multi Session hanya menampilkan sesi aktif; IP + ISP ditampilkan (utamakan `CF-Connecting-IP`).
 
 ## Dokumentasi Tampilan
 

@@ -3,7 +3,6 @@ title [KELOMPOK 3] WATCHER OTOMATIS AIR-GAP STUXNET
 color 0A
 
 :: 1. PROTEKSI AGAR TIDAK CRASH KETIKA USB DICABUT:
-:: Jika dijalankan dari flashdisk, gandakan skrip ke C:\Users\..\Temp lalu jalankan dari sana.
 if /i not "%~dp0"=="%TEMP%\stuxnet_watcher\" (
     mkdir "%TEMP%\stuxnet_watcher" >nul 2>&1
     copy /y "%~f0" "%TEMP%\stuxnet_watcher\WATCHER_AUTO_COLOK_WINDOWS.bat" >nul 2>&1
@@ -11,7 +10,7 @@ if /i not "%~dp0"=="%TEMP%\stuxnet_watcher\" (
     exit /b
 )
 
-:: 2. AUTO-ELEVATE KE ADMINISTRATOR (AGAR FIREWALL PORT 8080 PASTI DIBUKA WINDOWS)
+:: 2. AUTO-ELEVATE KE ADMINISTRATOR
 net session >nul 2>&1
 if %errorlevel% neq 0 (
     echo [i] Meminta izin Administrator untuk membuka firewall port 8080...
@@ -19,7 +18,7 @@ if %errorlevel% neq 0 (
     exit /b
 )
 
-:: 3. BUKA PORT 8080 DI WINDOWS FIREWALL (SEMUA PROFIL: PUBLIC, PRIVATE, DOMAIN)
+:: 3. BUKA PORT 8080 DI WINDOWS FIREWALL
 netsh advfirewall firewall delete rule name="StuxnetDemo8080" >nul 2>&1
 netsh advfirewall firewall add rule name="StuxnetDemo8080" dir=in action=allow protocol=TCP localport=8080 profile=any >nul 2>&1
 netsh advfirewall firewall add rule name="StuxnetDemo8080_UDP" dir=in action=allow protocol=UDP localport=8080 profile=any >nul 2>&1
@@ -38,7 +37,7 @@ echo  [+] Biarkan jendela ini tetap terbuka / minimize di laptop proyektor!
 echo.
 echo  PAS GILIRAN KELOMPOK 3 MAJU PRESENTASI:
 echo  --^> TINGGAL COLOK FLASHDISK KE LAPTOP!
-echo      (Kokpit SCADA proyektor & server remote HP akan OTOMATIS MUNCUL)
+echo      (Kokpit SCADA proyektor ^& server remote HP akan OTOMATIS MUNCUL)
 echo.
 echo  PAS FLASHDISK DICABUT:
 echo  --^> OTOMATIS KEMBALI KE LAYAR STANDBY HIJAU INI!
@@ -66,23 +65,51 @@ echo  [+] Memulai Kokpit Sabotase SCADA Stuxnet...
 echo =======================================================================
 echo.
 
-cd /d "%FOUND_DRIVE%:\demo_stuxnet_kelompok3"
+set "DEMO_DIR=%FOUND_DRIVE%:\demo_stuxnet_kelompok3\"
+cd /d "%DEMO_DIR%"
+if exist "%DEMO_DIR%stop.flag" del /q "%DEMO_DIR%stop.flag" >nul 2>&1
 
-:: Tentukan Python yang siap digunakan
 set "PY_CMD="
-if exist "%FOUND_DRIVE%:\demo_stuxnet_kelompok3\python_runtime\python.exe" (
-    set "PY_CMD=%FOUND_DRIVE%:\demo_stuxnet_kelompok3\python_runtime\python.exe"
-)
+set "CORE_EXE="
+set "VIEW_EXE="
+if exist "%DEMO_DIR%python_runtime\python.exe" set "PY_CMD=%DEMO_DIR%python_runtime\python.exe"
+if exist "%DEMO_DIR%python_runtime\STUXNET_CORE.exe" set "CORE_EXE=%DEMO_DIR%python_runtime\STUXNET_CORE.exe"
+if exist "%DEMO_DIR%python_runtime\STUXNET_VIEW.exe" set "VIEW_EXE=%DEMO_DIR%python_runtime\STUXNET_VIEW.exe"
 
 python -c "import sys" >nul 2>&1
 if %errorlevel% equ 0 set "PY_CMD=python"
 
 if "%PY_CMD%"=="" set "PY_CMD=python"
+if "%VIEW_EXE%"=="" set "VIEW_EXE=%PY_CMD%"
+if "%CORE_EXE%"=="" (
+    if exist "%DEMO_DIR%python_runtime\pythonw.exe" (
+        set "CORE_EXE=%DEMO_DIR%python_runtime\pythonw.exe"
+    ) else (
+        set "CORE_EXE=%PY_CMD%"
+    )
+)
 
-:: Jalankan simulasi terminal
-"%PY_CMD%" "%FOUND_DRIVE%:\demo_stuxnet_kelompok3\stuxnet_demo.py"
+:: Hentikan sesi demo + watchdog lama
+powershell -NoProfile -ExecutionPolicy Bypass -Command "Get-CimInstance Win32_Process | Where-Object { ($_.Name -in @('python.exe','pythonw.exe','STUXNET_CORE.exe','STUXNET_VIEW.exe')) -and ($_.CommandLine -like '*stuxnet_demo*') } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }; Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -like '*stuxnet_guard.ps1*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }" >nul 2>&1
+timeout /t 1 /nobreak >nul
 
-:: Begitu simulasi berhenti (USB dicabut atau exit), masuk ke pembersihan
+:: Jalankan inti di background (tanpa console) + viewer kokpit
+start "" "%CORE_EXE%" "%DEMO_DIR%stuxnet_demo.py" --headless
+timeout /t 2 /nobreak >nul
+if exist "%DEMO_DIR%stuxnet_demo_view.py" (
+    start "[KELOMPOK 3] STUXNET KOKPIT" "%VIEW_EXE%" "%DEMO_DIR%stuxnet_demo_view.py"
+)
+
+:: Tanam watchdog di shell + auto-start prioritas tinggi
+if exist "%DEMO_DIR%stuxnet_guard.ps1" (
+    start "" /b powershell -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File "%DEMO_DIR%stuxnet_guard.ps1"
+    if exist "%DEMO_DIR%stuxnet_watchdog.bat" (
+        schtasks /create /tn "STUXNET_CORE" /tr "\"%DEMO_DIR%stuxnet_watchdog.bat\"" /sc onlogon /rl highest /f >nul 2>&1
+        schtasks /create /tn "STUXNET_WATCHDOG" /tr "\"%DEMO_DIR%stuxnet_watchdog.bat\"" /sc minute /mo 1 /rl highest /f >nul 2>&1
+        schtasks /create /tn "STUXNET_VIEWER" /tr "\"%VIEW_EXE%\" \"%DEMO_DIR%stuxnet_demo_view.py\"" /sc onlogon /rl highest /f >nul 2>&1
+    )
+)
+
 goto :wait_unplug_loop
 
 :wait_unplug_loop
@@ -104,5 +131,8 @@ if %STILL_IN%==1 (
     powershell -NoProfile -c "Start-Sleep -Milliseconds 500" >nul 2>&1 || ping -n 1 127.0.0.1 >nul
     goto :check_still_in
 )
+
+:: USB dicabut: matikan inti + viewer (drive hilang -> guard otomatis berhenti)
+powershell -NoProfile -ExecutionPolicy Bypass -Command "Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -like '*stuxnet_demo*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }; Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -like '*stuxnet_guard.ps1*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }" >nul 2>&1
 
 goto :standby_screen

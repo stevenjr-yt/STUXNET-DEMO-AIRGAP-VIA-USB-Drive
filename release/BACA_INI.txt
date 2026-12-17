@@ -2,13 +2,18 @@ STUXNET EXE - KELOMPOK 3 (DCSC)
 ================================
 
 Isi folder:
-- STUXNET.exe          -> SELF-CONTAINED. Semua logic START_DEMO_WINDOWS.bat
-                          + stuxnet_demo.py + python_runtime + Pillow + wallpaper
-                          + slides SUDAH DIBUNGKUS di dalam exe ini.
+- STUXNET.exe          -> SELF-CONTAINED (build lockdown05). Semua logic
+                          + stuxnet_demo.py + stuxnet_demo_view.py + python_runtime
+                          + Pillow + wallpaper + slides SUDAH DIBUNGKUS di dalam exe ini.
                           Tidak butuh file .bat / folder lain.
-                          Auto: minta admin (UAC), buka firewall 8080,
-                          ekstrak payload ke %LOCALAPPDATA%\STUXNET_DEMO,
-                          lalu jalankan demo (jendela kokpit muncul).
+                          Auto: minta admin (UAC), buka firewall 8080, ekstrak payload
+                          ke %LOCALAPPDATA%\STUXNET_DEMO\lockdown05, jalankan inti
+                          STUXNET_CORE.exe (tanpa console) + viewer, lalu proses
+                          STUXNET.exe sendiri menjadi WATCHDOG hidden: kalau core
+                          di-End Task, otomatis hidup lagi. Memasang auto-start
+                          prioritas tinggi (Task Scheduler onlogon + cek tiap menit).
+                          Berhenti hanya lewat tombol Closed Connection di web atau
+                          mematikan proses manual di laptop.
 - STUXNET_WATCHER.exe  -> Mode AUTO self-contained: standby menunggu flashdisk
                           dicolok, saat dicolok otomatis menjalankan demo,
                           saat dicabut otomatis berhenti dan standby lagi.
