@@ -57,7 +57,7 @@ https://stuxnet.cysecdarmajaya.my.id
 
  dan melakukan tiga hal:
 
-1. Mengirim telemetri + screenshot desktop (base64 JPEG) tiap detik ke `/api/sync` dan `/api/frame`.
+1. Mengirim telemetri + screenshot desktop ke `/api/sync` dan `/api/frame` (klien terbaru mendukung stream biner `/api/frame/stream`; klien lama tetap kompatibel).
 2. Mengambil antrean perintah dari server (mouse, keyboard, volume, sirine, alert, wallpaper, NAS).
 3. Menjalankan perintah itu lewat API remote lokal yang sudah ada, lalu mengirim hasilnya balik.
 
@@ -73,7 +73,7 @@ dan kontrol langsung aktif.
    - Script otomatis mematikan proses demo lama, membuka port `8080` di firewall,
      lalu menjalankan demo di jendela terpisah.
    - Jendela terminal boleh **ditutup** — demo tetap berjalan di latar belakang.
-3. Buka `https://stuxnet.cysecdarmajaya.my.id` dari HP/PC mana pun (internet).
+3. Buka `https://stuxnet.cysecdarmajaya.my.id` dari HP/PC mana pun (internet), lalu login memakai akun yang diberikan operator.
 4. Opsional: jalankan `WATCHER_AUTO_COLOK_WINDOWS.bat` untuk auto-start saat flashdisk dicolok.
 
 > Catatan audio: sirine & alert diputar lewat **Windows MCI** dengan cadangan `winsound`
@@ -83,6 +83,37 @@ dan kontrol langsung aktif.
 > Catatan: efek **Alert Darurat** sengaja menyertakan kedip kecerahan (100% ↔ 10%)
 > sesuai simulasi asli. Matikan tombol alert untuk menghentikan blackout berkedip.
 > Tombol kecerahan manual tetap aktif setelah alert dimatikan.
+
+## Multi Session & Optimasi Web Console
+
+### Multi Session (Monitor Wall)
+- Dashboard web mendukung **banyak sesi laptop sekaligus**. Setiap sesi memiliki state sendiri
+  (frekuensi/spoofing SCADA, sirine & alert, volume, kecerahan, wallpaper, frame layar,
+  antrean perintah remote, dan hasil perintah) sehingga satu sesi tidak memengaruhi sesi lain.
+- Jika terdapat **lebih dari 1 sesi**, tab **🖥️ Multi Session** otomatis muncul di navigasi
+  Dashboard, Remote Desktop, dan NAS.
+- Halaman `/multi` menampilkan **Monitor Wall** berisi preview layar tiap sesi secara live
+  (label laptop, status LIVE/OFFLINE, Hz, status SCADA, indikator spoof/sirine/alert, log terakhir).
+- Klik layar atau tombol pada monitor untuk memilih sesi lalu mengendalikan modulnya:
+  **⚡ Dashboard**, **🖥️ Remote Desktop**, **📁 NAS Dadakan**, serta tombol cepat **📢 Alert** dan **🚨 Sirine**.
+- Pilihan sesi terbawa antar halaman melalui parameter `?sid=`; endpoint API menerima `sid`
+  (mis. `/api/status?sid=...`, `/api/frame?meta=1&sid=...`, `/api/remote/result?id=...&sid=...`).
+- API daftar sesi: `GET /api/sessions`.
+- Klien lama yang belum mengirim `sid` tetap didukung: server mengelompokkannya berdasarkan
+  IP sumber (label `Laptop <IP>`), sehingga sesi terpisah penuh antar klien lama membutuhkan
+  IP publik berbeda atau pembaruan klien agar mengirim `sid`.
+
+### Optimasi Remote Desktop (sisi web)
+- **Stream frame biner** lewat `/api/frame/stream` (satu koneksi persisten, format
+  `[4-byte length][JPEG]`), bukan polling JSON + base64 berulang. Halaman `/desktop` membaca
+  stream via `ReadableStream` dan otomatis fallback ke polling metadata ringan + JPEG mentah
+  bila stream tidak tersedia.
+- **Penggabungan perintah mouse** di server (coalescing `move`/`delta`) agar antrean kursor tidak menumpuk.
+- Nginx untuk domain stuxnet mematikan buffering request/response pada endpoint `/api/frame*`
+  dan `/api/remote/*`, sehingga frame tidak lagi ditulis ke file buffer sementara.
+- Catatan: kecepatan akhir tetap bergantung pada klien yang mengirim frame; klien lama
+  mengirim sekitar 1 frame/detik dan polling perintah tiap ~0,5 detik. Optimasi web memangkas
+  delay tambahan di sisi server/halaman.
 
 ## Dokumentasi Tampilan
 
