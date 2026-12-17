@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.5, user-scalable=yes">
+  <title>DCSC Cyber Ops Console &mdash; Multi Session</title>
+  <style>
+    :root {
+      --bg-base: #050a14;
+      --bg-panel: #0b1220;
+      --bg-elevated: #111a2e;
+      --border-subtle: rgba(56, 189, 248, 0.16);
+      --border-strong: rgba(56, 189, 248, 0.42);
+      --accent: #38bdf8;
+      --accent-deep: #0284c7;
+      --text-primary: #f8fafc;
+      --text-muted: #94a3b8;
+      --ok: #34d399;
+      --warn: #f59e0b;
+      --bad: #ef4444;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: radial-gradient(circle at top right, #0c1b36 0%, var(--bg-base) 55%); color: var(--text-primary); padding: 14px; min-height: 100vh; }
+    .container { width: 100%; max-width: 1440px; margin: 0 auto; }
+    .topbar { display: flex; flex-direction: column; gap: 10px; margin-bottom: 14px; padding: 12px 16px; background: var(--bg-panel); border: 1px solid var(--border-subtle); border-radius: 14px; }
+    .brand-wrap { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .brand-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .brand-left > div { min-width: 0; }
+    .brand-logo { width: 40px; height: 40px; border-radius: 9px; background: #f8fafc; padding: 3px; object-fit: contain; flex-shrink: 0; box-shadow: 0 2px 10px rgba(56, 189, 248, 0.25); }
+    .brand-title { font-size: 15px; font-weight: 900; letter-spacing: 0.03em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .brand-title span { color: var(--accent); }
+    .brand-sub { font-size: 11px; color: var(--text-muted); margin-top: 1px; }
+    .live-pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.35); color: var(--ok); font-size: 11px; font-weight: 800; flex-shrink: 0; }
+    .live-dot { width: 7px; height: 7px; border-radius: 50%; background: #10b981; animation: blink 1.2s infinite alternate; }
+    @keyframes blink { from { opacity: 0.35; } to { opacity: 1; } }
+    .top-nav { display: flex; gap: 6px; width: 100%; flex-wrap: wrap; }
+    .tab-btn { flex: 1 1 120px; text-align: center; padding: 9px 8px; border-radius: 10px; font-weight: 800; font-size: 11.5px; text-decoration: none; color: #fff; transition: background 0.15s ease; white-space: nowrap; }
+    .tab-active { background: linear-gradient(135deg, var(--accent-deep), #0369a1); box-shadow: 0 4px 12px rgba(2, 132, 199, 0.35); }
+    .tab-inactive { background: var(--bg-elevated); color: var(--text-muted); border: 1px solid rgba(148, 163, 184, 0.12); }
+    .tab-inactive:hover { color: #fff; border-color: var(--border-strong); }
+
+    .wall-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; padding: 12px 16px; background: var(--bg-panel); border: 1px solid var(--border-subtle); border-radius: 14px; }
+    .wall-title { font-size: 13.5px; font-weight: 900; color: var(--accent); letter-spacing: 0.04em; }
+    .wall-sub { font-size: 11.5px; color: var(--text-muted); margin-top: 3px; line-height: 1.45; }
+    .wall-selected { font-size: 11px; font-weight: 800; color: #7dd3fc; background: rgba(2, 132, 199, 0.18); border: 1px solid rgba(56, 189, 248, 0.3); padding: 6px 10px; border-radius: 8px; }
+    .wall-msg { font-size: 11.5px; color: var(--ok); min-height: 16px; }
+
+    .monitor-grid { display: grid; grid-template-columns: 1fr; gap: 14px; }
+    @media (min-width: 760px) { .monitor-grid { grid-template-columns: repeat(2, 1fr); } .topbar { flex-direction: row; align-items: center; justify-content: space-between; padding: 12px 20px; } .top-nav { width: auto; flex-wrap: nowrap; } .tab-btn { flex: 0 0 auto; padding: 9px 14px; font-size: 12px; } }
+    @media (min-width: 1180px) { .monitor-grid { grid-template-columns: repeat(3, 1fr); } }
+
+    .mon-tile { position: relative; background: var(--bg-panel); border: 1.5px solid var(--border-subtle); border-radius: 14px; padding: 12px; cursor: pointer; transition: border-color 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease; box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45); overflow: hidden; }
+    .mon-tile:hover { border-color: var(--border-strong); transform: translateY(-1px); }
+    .mon-tile.selected { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.22), 0 12px 30px rgba(0, 0, 0, 0.55); }
+    .mon-tile.offline { opacity: 0.78; }
+    .tile-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+    .tile-name { font-size: 12px; font-weight: 900; letter-spacing: 0.03em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .tile-badge { font-size: 10px; font-weight: 800; padding: 3px 8px; border-radius: 999px; flex-shrink: 0; border: 1px solid transparent; }
+    .tile-badge.online { background: rgba(16, 185, 129, 0.14); color: var(--ok); border-color: rgba(16, 185, 129, 0.35); }
+    .tile-badge.offline { background: rgba(239, 68, 68, 0.12); color: #fca5a5; border-color: rgba(239, 68, 68, 0.35); }
+    .tile-screen { position: relative; width: 100%; aspect-ratio: 16 / 10; border-radius: 10px; overflow: hidden; background: #000; border: 1px solid #1e293b; display: flex; align-items: center; justify-content: center; }
+    .tile-screen img { width: 100%; height: 100%; object-fit: contain; display: block; user-select: none; pointer-events: none; }
+    .tile-screen .tile-placeholder { position: absolute; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 6px; background: radial-gradient(circle at center, #0f1b33, #020617); color: #64748b; font-size: 11px; font-weight: 800; text-align: center; padding: 10px; }
+    .tile-screen.no-frame .tile-placeholder { display: flex; }
+    .tile-screen .tile-live-tag { position: absolute; left: 8px; top: 8px; font-size: 9px; font-weight: 900; letter-spacing: 0.06em; padding: 2px 6px; border-radius: 4px; background: rgba(2, 6, 23, 0.78); color: #34d399; border: 1px solid rgba(52, 211, 153, 0.35); }
+    .tile-stats { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 9px; }
+    .chip { font-size: 10px; font-weight: 800; padding: 3px 7px; border-radius: 6px; background: var(--bg-elevated); border: 1px solid rgba(148, 163, 184, 0.14); color: #cbd5e1; white-space: nowrap; }
+    .chip.hz { color: var(--accent); border-color: rgba(56, 189, 248, 0.3); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .chip.ok { color: var(--ok); border-color: rgba(52, 211, 153, 0.3); }
+    .chip.critical { color: #fca5a5; border-color: rgba(239, 68, 68, 0.4); background: rgba(127, 29, 29, 0.35); }
+    .chip.warning { color: #fcd34d; border-color: rgba(245, 158, 11, 0.4); background: rgba(120, 53, 15, 0.3); }
+    .chip.alarm { color: #fdba74; border-color: rgba(251, 146, 60, 0.45); background: rgba(124, 45, 18, 0.35); }
+    .chip.spoof { color: #c4b5fd; border-color: rgba(139, 92, 246, 0.4); }
+    .chip.net { color: #7dd3fc; border-color: rgba(56, 189, 248, 0.3); max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+    .tile-log { margin-top: 8px; font-size: 10.5px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; color: #94a3b8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .tile-actions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 10px; }
+    .tile-btn { background: var(--bg-elevated); border: 1px solid #334155; color: #f1f5f9; padding: 8px 4px; border-radius: 8px; font-size: 10.5px; font-weight: 800; cursor: pointer; text-align: center; transition: border-color 0.15s ease, background 0.15s ease; white-space: nowrap; }
+    .tile-btn:hover { border-color: var(--accent); background: #172540; }
+    .tile-btn.primary { background: linear-gradient(135deg, var(--accent-deep), #0369a1); border-color: transparent; }
+    .tile-btn.alert-on { background: linear-gradient(135deg, #c2410c, #9a3412); border-color: #fb923c; color: #fff; }
+    .tile-btn.siren-on { background: linear-gradient(135deg, #b91c1c, #991b1b); border-color: #ef4444; color: #fff; }
+    .tile-btn.danger { background: linear-gradient(135deg, #7f1d1d, #450a0a); border-color: #f87171; color: #fecaca; }
+    .tile-btn.danger:hover { background: linear-gradient(135deg, #991b1b, #7f1d1d); border-color: #fca5a5; }
+    .empty-wall { grid-column: 1 / -1; text-align: center; padding: 46px 16px; color: var(--text-muted); background: var(--bg-panel); border: 1px dashed rgba(56, 189, 248, 0.3); border-radius: 14px; font-size: 12.5px; line-height: 1.6; }
+  </style>
+</head>
+<body>
+<div class="container">
+  <div class="topbar">
+    <div class="brand-wrap">
+      <div class="brand-left">
+        <img src="/assets/logo_dcsc.svg" alt="DCSC Logo" class="brand-logo">
+        <div>
+          <div class="brand-title"><span>DCSC</span> CYBER OPS CONSOLE</div>
+          <div class="brand-sub">Multi Session &bull; Monitor Wall</div>
+        </div>
+      </div>
+      <div class="live-pill"><span class="live-dot"></span><span id="multi-count">MEMUAT SESI...</span></div>
+    </div>
+    <div class="top-nav">
+      <a href="/" class="tab-btn tab-inactive">⚡ Sabotase SCADA</a>
+      <a href="/desktop" class="tab-btn tab-inactive">🖥️ Remote Desktop</a>
+      <a href="/nas" class="tab-btn tab-inactive">📁 NAS Dadakan</a>
+      <a href="/multi" class="tab-btn tab-active" id="tab-multi">🖥️ Multi Session</a>
+    </div>
+  </div>
+
+  <div class="wall-head">
+    <div>
+      <div class="wall-title">🖥️ MONITOR WALL &mdash; SEMUA SESI LAPTOP</div>
+      <div class="wall-sub">Klik layar/monitor untuk memilih sesi lalu kendalikan <b>Dashboard, Alert, Desktop, dan NAS</b>-nya. Tiap sesi punya state &amp; antrean perintah sendiri. Sesi offline otomatis disembunyikan.</div>
+      <div class="wall-msg" id="wall-msg"></div>
+    </div>
+    <div class="wall-selected" id="wall-selected">Sesi terpilih: otomatis (terbaru)</div>
+  </div>
+
+  <div class="monitor-grid" id="monitor-grid">
+    <div class="empty-wall">Memuat daftar sesi flashdisk...</div>
+  </div>
+</div>
+
+<script src="/assets/session_common.js?v=4"></script>
+<script>
+  const grid = document.getElementById('monitor-grid');
+  const tiles = {};      // sid -> { el, data, img, screen, lastTs, fetching }
+  let sessions = [];
+  let wallBusy = false;
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  function setMsg(text) {
+    document.getElementById('wall-msg').textContent = text || '';
+  }
+
+  function openModule(sid, path) {
+    try { localStorage.setItem('stuxnet_sid', sid); } catch (e) {}
+    const url = path === '/' ? ('/?sid=' + encodeURIComponent(sid)) : (path + '?sid=' + encodeURIComponent(sid));
+    location.href = url;
+  }
+
+  function selectSlot(sid) {
+    try { localStorage.setItem('stuxnet_sid', sid); } catch (e) {}
+    window.MS.setSid(sid);
+    document.getElementById('wall-selected').textContent = 'Sesi terpilih: ' + (labelOf(sid) || sid);
+    Object.keys(tiles).forEach(function (k) {
+      tiles[k].el.classList.toggle('selected', k === sid);
+    });
+    setMsg('Sesi dipilih: ' + (labelOf(sid) || sid) + '. Klik tombol modul di bawah layarnya.');
+  }
+
+  function labelOf(sid) {
+    const s = sessions.find(function (x) { return x.sid === sid; });
+    return s ? s.label : '';
+  }
+
+  async function sendQuick(sid, type, val) {
+    try {
+      const res = await fetch('/api/remote/command', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ sid: sid, cmd: 'hardware', params: { type: type, val: val } })
+      });
+      const d = await res.json();
+      if (!d.ok) throw new Error('gagal');
+      setMsg((type === 'siren' ? '🚨 Sirine ' : '📢 Alert ') + (val === 'start' ? 'dinyalakan' : 'dimatikan') + ' di ' + (labelOf(sid) || sid));
+      MS.refreshSessions();
+    } catch (e) {
+      setMsg('⚠️ Gagal mengirim perintah ke sesi.');
+    }
+  }
+
+  async function closeConnection(sid) {
+    const nm = labelOf(sid) || sid;
+    if (!window.confirm('Tutup koneksi sesi "' + nm + '"?\n\nSesi akan dimatikan total (sirine/alarm berhenti, proses demo keluar).')) return;
+    try {
+      const res = await fetch('/api/remote/command', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ sid: sid, cmd: 'close_connection', params: {} })
+      });
+      const d = await res.json();
+      if (!d.ok) throw new Error('gagal');
+      setMsg('⛔ Perintah tutup koneksi dikirim ke ' + nm + '. Menunggu sesi keluar...');
+      setTimeout(function () { MS.refreshSessions(); }, 2500);
+    } catch (e) {
+      setMsg('⚠️ Gagal menutup koneksi sesi.');
+    }
+  }
+
+  function buildTile(s) {
+    const el = document.createElement('div');
+    el.className = 'mon-tile';
+    el.dataset.sid = s.sid;
+    el.innerHTML =
+      '<div class="tile-head">' +
+        '<div class="tile-name">💻 ' + esc(s.label) + '</div>' +
+        '<span class="tile-badge offline">OFFLINE</span>' +
+      '</div>' +
+      '<div class="tile-screen no-frame">' +
+        '<img alt="Layar ' + esc(s.label) + '">' +
+        '<div class="tile-placeholder"><span>📺</span><span>Menunggu frame layar...</span></div>' +
+        '<span class="tile-live-tag">LIVE</span>' +
+      '</div>' +
+      '<div class="tile-stats"></div>' +
+      '<div class="tile-log">LOG: -</div>' +
+      '<div class="tile-actions">' +
+        '<button class="tile-btn primary" data-act="dash">⚡ Dashboard</button>' +
+        '<button class="tile-btn" data-act="desktop">🖥️ Desktop</button>' +
+        '<button class="tile-btn" data-act="nas">📁 NAS</button>' +
+        '<button class="tile-btn" data-act="alert">📢 Alert</button>' +
+        '<button class="tile-btn" data-act="siren">🚨 Sirine</button>' +
+        '<button class="tile-btn danger" data-act="close">⛔ Closed Connection</button>' +
+        '<button class="tile-btn" data-act="select">🎯 Pilih</button>' +
+      '</div>';
+    el.addEventListener('click', function () { selectSlot(s.sid); openModule(s.sid, '/'); });
+    el.querySelectorAll('button[data-act]').forEach(function (btn) {
+      btn.addEventListener('click', function (ev) {
+        ev.stopPropagation();
+        const act = btn.dataset.act;
+        const t = tiles[s.sid];
+        if (act === 'dash') openModule(s.sid, '/');
+        else if (act === 'desktop') openModule(s.sid, '/desktop');
+        else if (act === 'nas') openModule(s.sid, '/nas');
+        else if (act === 'select') selectSlot(s.sid);
+        else if (act === 'alert') sendQuick(s.sid, 'alert_sound', (t && t.data && t.data.alert_sound) ? 'stop' : 'start');
+        else if (act === 'siren') sendQuick(s.sid, 'siren', (t && t.data && t.data.siren) ? 'stop' : 'start');
+        else if (act === 'close') closeConnection(s.sid);
+      });
+    });
+    return {
+      el: el,
+      img: el.querySelector('img'),
+      screen: el.querySelector('.tile-screen'),
+      badge: el.querySelector('.tile-badge'),
+      stats: el.querySelector('.tile-stats'),
+      log: el.querySelector('.tile-log'),
+      alertBtn: el.querySelector('button[data-act="alert"]'),
+      sirenBtn: el.querySelector('button[data-act="siren"]'),
+      data: s,
+      lastTs: 0,
+      fetching: false
+    };
+  }
+
+  function updateTileOpen(t, s) {
+    t.data = s;
+    if (t.lastTs === 0 && s.has_frame) t.lastTs = 0;
+    t.el.classList.toggle('offline', !s.active);
+    t.el.classList.toggle('selected', window.MS.sid === s.sid);
+    t.badge.className = 'tile-badge ' + (s.active ? 'online' : 'offline');
+    t.badge.textContent = s.active ? '● LIVE' : 'OFFLINE';
+    const sev = s.severity || 'ok';
+    t.stats.innerHTML =
+      '<span class="chip hz">' + esc(s.frequency_hz) + ' Hz</span>' +
+      '<span class="chip ' + esc(sev) + '">' + esc(s.status) + '</span>' +
+      (s.spoofing_active ? '<span class="chip spoof">🕵️ SPOOF</span>' : '') +
+      (s.siren ? '<span class="chip alarm">🚨 SIRINE</span>' : '') +
+      (s.alert_sound ? '<span class="chip alarm">📢 ALERT</span>' : '') +
+      (s.ip ? '<span class="chip net" title="' + esc((s.isp || 'ISP tidak diketahui') + ' • ' + s.ip + (s.ip_source === 'cf' ? ' • via Cloudflare' : '')) + '">🌐 ' + esc(s.isp || 'ISP ?') + ' · ' + esc(s.ip) + (s.ip_source === 'cf' ? ' • CF' : '') + '</span>' : '') +
+      (s.age_s != null ? '<span class="chip">sync ' + esc(s.age_s) + 's</span>' : '');
+    t.log.textContent = 'LOG: ' + (s.last_action || '-');
+    t.alertBtn.classList.toggle('alert-on', !!s.alert_sound);
+    t.alertBtn.textContent = s.alert_sound ? '🛑 Stop Alert' : '📢 Alert';
+    t.sirenBtn.classList.toggle('siren-on', !!s.siren);
+    t.sirenBtn.textContent = s.siren ? '🛑 Stop Sirine' : '🚨 Sirine';
+    t.el.querySelector('.tile-name').textContent = '💻 ' + s.label;
+  }
+
+  function renderSessions(payload) {
+    sessions = payload.sessions || [];
+    document.getElementById('multi-count').textContent =
+      (payload.count || 0) + ' SESI AKTIF';
+    const selected = window.MS.sid;
+    document.getElementById('wall-selected').textContent = selected
+      ? 'Sesi terpilih: ' + (labelOf(selected) || selected)
+      : 'Sesi terpilih: otomatis (terbaru)';
+    if (!sessions.length) {
+      grid.innerHTML = '<div class="empty-wall">Tidak ada sesi aktif saat ini.<br>Sesi yang sudah offline otomatis dihapus dari Monitor Wall.<br>Jalankan STUXNET di laptop target (colok flashdisk) untuk memulai sesi.</div>';
+      Object.keys(tiles).forEach(function (k) { delete tiles[k]; });
+      return;
+    }
+    if (grid.querySelector('.empty-wall')) grid.innerHTML = '';
+    const seen = {};
+    sessions.forEach(function (s) {
+      seen[s.sid] = true;
+      if (!tiles[s.sid]) {
+        const t = buildTile(s);
+        tiles[s.sid] = t;
+        grid.appendChild(t.el);
+      }
+      updateTileOpen(tiles[s.sid], s);
+    });
+    Object.keys(tiles).forEach(function (sid) {
+      if (!seen[sid]) {
+        tiles[sid].el.remove();
+        delete tiles[sid];
+      }
+    });
+  }
+
+  async function pollSessions() {
+    if (wallBusy) return;
+    wallBusy = true;
+    try {
+      const d = await MS.refreshSessions();
+      if (d) renderSessions(d);
+    } finally {
+      wallBusy = false;
+    }
+  }
+
+  async function pollTileFrames() {
+    const list = Object.keys(tiles).map(function (k) { return tiles[k]; });
+    await Promise.all(list.map(async function (t) {
+      if (t.fetching) return;
+      const sid = t.data.sid;
+      if (!t.data.active && !t.data.has_frame) {
+        t.screen.classList.add('no-frame');
+        return;
+      }
+      t.fetching = true;
+      try {
+        const url = MS.api('/api/frame?meta=1&sid=' + encodeURIComponent(sid) + '&since=' + encodeURIComponent(t.lastTs) + '&_=' + Date.now());
+        const res = await MS.rawFetch(url, { cache: 'no-store' });
+        const d = await res.json();
+        if (d.ok && d.frame) {
+          if (!d.unchanged && d.frame.ts && d.frame.ts !== t.lastTs) {
+            const ts = d.frame.ts;
+            t.lastTs = ts;
+            t.img.onload = function () { t.screen.classList.remove('no-frame'); };
+            t.img.onerror = function () { t.screen.classList.add('no-frame'); };
+            t.img.src = MS.api('/api/frame?fmt=jpeg&sid=' + encodeURIComponent(sid) + '&ts=' + encodeURIComponent(ts) + '&_=' + Date.now());
+          }
+        } else if (!t.data.active) {
+          t.screen.classList.add('no-frame');
+        }
+      } catch (e) {
+      } finally {
+        t.fetching = false;
+      }
+    }));
+  }
+
+  window.addEventListener('stuxnet:sessions', function (ev) {
+    if (ev.detail) renderSessions(ev.detail);
+  });
+
+  pollSessions();
+  setInterval(pollSessions, 2000);
+  setInterval(pollTileFrames, 900);
+</script>
+</body>
+</html>

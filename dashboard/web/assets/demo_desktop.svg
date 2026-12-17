@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#071426"/>
+      <stop offset="1" stop-color="#020617"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#38bdf8"/>
+      <stop offset="1" stop-color="#22c55e"/>
+    </linearGradient>
+  </defs>
+  <rect width="1280" height="720" fill="url(#bg)"/>
+
+  <!-- window chrome -->
+  <rect x="34" y="28" width="1212" height="664" rx="12" fill="#0b1220" stroke="#1e3a5f"/>
+  <rect x="34" y="28" width="1212" height="44" rx="12" fill="#111c33"/>
+  <rect x="34" y="58" width="1212" height="14" fill="#111c33"/>
+  <circle cx="62" cy="50" r="6" fill="#ef4444"/>
+  <circle cx="82" cy="50" r="6" fill="#f59e0b"/>
+  <circle cx="102" cy="50" r="6" fill="#22c55e"/>
+  <text x="126" y="56" font-family="Arial, sans-serif" font-size="15" font-weight="700" fill="#cbd5e1">SCADA HMI — NUCLEAR CENTRIFUGE SIMULATION</text>
+  <text x="1186" y="56" text-anchor="end" font-family="Arial, sans-serif" font-size="13" fill="#64748b">DEMO / READ-ONLY</text>
+
+  <!-- sidebar -->
+  <rect x="50" y="88" width="224" height="588" rx="9" fill="#07101f" stroke="#13233d"/>
+  <text x="70" y="120" font-family="Arial, sans-serif" font-size="13" font-weight="700" fill="#38bdf8">PLANT OVERVIEW</text>
+  <rect x="66" y="140" width="192" height="42" rx="7" fill="#0c2744" stroke="#1d4ed8"/>
+  <text x="82" y="166" font-family="Arial, sans-serif" font-size="13" fill="#e2e8f0">Centrifuge Hall A</text>
+  <text x="82" y="207" font-family="Arial, sans-serif" font-size="12" fill="#94a3b8">Feed System</text>
+  <text x="82" y="237" font-family="Arial, sans-serif" font-size="12" fill="#94a3b8">Cooling Loop</text>
+  <text x="82" y="267" font-family="Arial, sans-serif" font-size="12" fill="#94a3b8">Power Bus</text>
+  <text x="82" y="297" font-family="Arial, sans-serif" font-size="12" fill="#94a3b8">Alarm History</text>
+  <line x1="66" y1="330" x2="258" y2="330" stroke="#1e293b"/>
+  <text x="70" y="360" font-family="Arial, sans-serif" font-size="12" font-weight="700" fill="#38bdf8">SESSION</text>
+  <text x="70" y="386" font-family="Arial, sans-serif" font-size="12" fill="#94a3b8">Mode: Demo</text>
+  <text x="70" y="408" font-family="Arial, sans-serif" font-size="12" fill="#94a3b8">Control: Disabled</text>
+  <rect x="66" y="620" width="192" height="34" rx="7" fill="#052e16" stroke="#166534"/>
+  <text x="82" y="642" font-family="Arial, sans-serif" font-size="12" font-weight="700" fill="#4ade80">● SIMULATION RUNNING</text>
+
+  <!-- main title -->
+  <text x="300" y="120" font-family="Arial, sans-serif" font-size="15" font-weight="700" fill="#38bdf8">TELEMETRY — CENTRIFUGE CASCADE</text>
+  <text x="300" y="145" font-family="Arial, sans-serif" font-size="12" fill="#64748b">Read-only visual demo. Remote desktop and device control are disabled.</text>
+
+  <!-- gauge cards -->
+  <g>
+    <rect x="300" y="170" width="280" height="150" rx="10" fill="#081426" stroke="#1e3a5f"/>
+    <text x="320" y="198" font-family="Arial, sans-serif" font-size="12" fill="#94a3b8">ROTOR FREQUENCY</text>
+    <text x="320" y="245" font-family="Arial, sans-serif" font-size="38" font-weight="800" fill="#38bdf8">1,064 Hz</text>
+    <text x="320" y="273" font-family="Arial, sans-serif" font-size="12" fill="#22c55e">NORMAL OPERATING RANGE</text>
+    <rect x="320" y="292" width="240" height="8" rx="4" fill="#13233d"/>
+    <rect x="320" y="292" width="150" height="8" rx="4" fill="url(#accent)"/>
+  </g>
+  <g>
+    <rect x="600" y="170" width="280" height="150" rx="10" fill="#081426" stroke="#1e3a5f"/>
+    <text x="620" y="198" font-family="Arial, sans-serif" font-size="12" fill="#94a3b8">ROTOR SPEED</text>
+    <text x="620" y="245" font-family="Arial, sans-serif" font-size="38" font-weight="800" fill="#e2e8f0">63,840 <tspan font-size="18" fill="#94a3b8">RPM</tspan></text>
+    <text x="620" y="273" font-family="Arial, sans-serif" font-size="12" fill="#22c55e">STABLE</text>
+    <rect x="620" y="292" width="240" height="8" rx="4" fill="#13233d"/>
+    <rect x="620" y="292" width="176" height="8" rx="4" fill="#22c55e"/>
+  </g>
+  <g>
+    <rect x="900" y="170" width="300" height="150" rx="10" fill="#081426" stroke="#1e3a5f"/>
+    <text x="920" y="198" font-family="Arial, sans-serif" font-size="12" fill="#94a3b8">PRESSURE / STRESS</text>
+    <text x="920" y="245" font-family="Arial, sans-serif" font-size="38" font-weight="800" fill="#e2e8f0">1.2 <tspan font-size="18" fill="#94a3b8">bar</tspan></text>
+    <text x="920" y="273" font-family="Arial, sans-serif" font-size="12" fill="#f59e0b">STRESS INDEX 100%</text>
+    <rect x="920" y="292" width="260" height="8" rx="4" fill="#13233d"/>
+    <rect x="920" y="292" width="260" height="8" rx="4" fill="#f59e0b"/>
+  </g>
+
+  <!-- waveform panel -->
+  <rect x="300" y="344" width="900" height="190" rx="10" fill="#06101f" stroke="#1e3a5f"/>
+  <text x="320" y="372" font-family="Arial, sans-serif" font-size="12" font-weight="700" fill="#38bdf8">VIBRATION WAVEFORM — DEMO DATA</text>
+  <polyline points="320,470 360,450 400,480 440,430 480,465 520,445 560,475 600,440 640,460 680,430 720,470 760,450 800,480 840,440 880,465 920,445 960,470 1000,435 1040,460 1080,445 1120,475 1160,450 1180,460"
+            fill="none" stroke="#22d3ee" stroke-width="3"/>
+  <line x1="320" y1="505" x2="1180" y2="505" stroke="#13233d"/>
+
+  <!-- footer / notice -->
+  <rect x="300" y="554" width="900" height="112" rx="10" fill="#0f172a" stroke="#334155"/>
+  <text x="324" y="586" font-family="Arial, sans-serif" font-size="18" font-weight="800" fill="#f8fafc">MODE DEMO PUBLIK</text>
+  <text x="324" y="612" font-family="Arial, sans-serif" font-size="13" fill="#94a3b8">Tampilan ini adalah simulasi edukasi. Remote desktop, keyboard/mouse injection, upload file,</text>
+  <text x="324" y="634" font-family="Arial, sans-serif" font-size="13" fill="#94a3b8">dan kontrol perangkat fisik tidak diaktifkan di server publik.</text>
+  <text x="1176" y="646" text-anchor="end" font-family="Arial, sans-serif" font-size="11" fill="#475569">DCSC / STUXNET EDUCATIONAL LAB</text>
+</svg>

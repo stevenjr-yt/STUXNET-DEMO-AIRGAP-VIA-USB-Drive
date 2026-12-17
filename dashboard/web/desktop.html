@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>DCSC Cyber Ops Console &mdash; Remote Desktop</title>
+  <style>
+    :root {
+      --bg-base: #050a14;
+      --bg-panel: #0b1220;
+      --bg-elevated: #111a2e;
+      --border-subtle: rgba(56, 189, 248, 0.16);
+      --border-strong: rgba(56, 189, 248, 0.42);
+      --accent: #38bdf8;
+      --accent-deep: #0284c7;
+      --text-primary: #f8fafc;
+      --text-muted: #94a3b8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: radial-gradient(circle at top right, #0c1b36 0%, var(--bg-base) 55%); color: var(--text-primary); padding: 12px; display: flex; flex-direction: column; align-items: center; min-height: 100vh; }
+    .container { width: 100%; max-width: 540px; }
+
+    /* Brand Top Bar */
+    .topbar { display: flex; flex-direction: column; gap: 10px; margin-bottom: 12px; padding: 12px 14px; background: var(--bg-panel); border: 1px solid var(--border-subtle); border-radius: 14px; }
+    .brand-wrap { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .brand-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .brand-logo { width: 38px; height: 38px; border-radius: 9px; background: #f8fafc; padding: 3px; object-fit: contain; flex-shrink: 0; box-shadow: 0 2px 10px rgba(56, 189, 248, 0.25); }
+    .brand-title { font-size: 15px; font-weight: 900; letter-spacing: 0.03em; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .brand-title span { color: var(--accent); }
+    .brand-sub { font-size: 11px; color: var(--text-muted); margin-top: 1px; }
+    .live-pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.35); color: #34d399; font-size: 11px; font-weight: 800; flex-shrink: 0; }
+    .live-dot { width: 7px; height: 7px; border-radius: 50%; background: #10b981; animation: blink 1.2s infinite alternate; }
+    @keyframes blink { from { opacity: 0.35; } to { opacity: 1; } }
+
+    .top-nav { display: flex; flex-wrap: wrap; gap: 8px; width: 100%; }
+    .tab-btn { flex: 1 1 auto;; text-align: center;white-space: nowrap; padding: 9px 10px; border-radius: 10px; font-weight: 800; font-size: 12px; text-decoration: none; color: #fff; transition: background 0.15s ease; }
+    .tab-active { background: linear-gradient(135deg, var(--accent-deep), #0369a1); box-shadow: 0 4px 12px rgba(2, 132, 199, 0.35); }
+    .tab-inactive { background: var(--bg-elevated); color: var(--text-muted); border: 1px solid rgba(148, 163, 184, 0.12); }
+    .tab-inactive:hover { color: #fff; border-color: var(--border-strong); }
+
+    /* Screen Viewport */
+    .screen-card { background: #020617; border: 1.5px solid var(--border-strong); border-radius: 14px; padding: 10px; margin-bottom: 10px; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65); }
+    .screen-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; padding: 2px 4px; }
+    .screen-meta { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .screen-title { font-size: 11.5px; font-weight: 900; color: var(--accent); text-transform: uppercase; letter-spacing: 0.05em; }
+    .stream-stats { font-size: 11px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; color: #34d399; background: rgba(16, 185, 129, 0.1); padding: 3px 8px; border-radius: 6px; border: 1px solid rgba(16, 185, 129, 0.25); }
+    .screen-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+    .mini-btn { background: var(--bg-elevated); border: 1px solid #334155; color: #f1f5f9; padding: 6px 10px; border-radius: 7px; font-size: 11px; font-weight: 800; cursor: pointer; transition: background 0.15s ease, border-color 0.15s ease; }
+    .mini-btn:hover { border-color: var(--accent); }
+    .mini-btn.active { background: rgba(2, 132, 199, 0.28); border-color: var(--accent); color: #7dd3fc; }
+
+    .screen-box { width: 100%; border-radius: 10px; overflow: hidden; background: #000; position: relative; cursor: crosshair; touch-action: none; border: 1px solid #1e293b; outline: none; display: flex; justify-content: center; align-items: center; }
+    .screen-box:focus { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.25); }
+    #screen-img { width: 100%; height: auto; display: block; user-select: none; pointer-events: none; }
+    .click-ripple { position: absolute; width: 28px; height: 28px; border-radius: 50%; border: 3px solid #38bdf8; background: rgba(56, 189, 248, 0.35); transform: translate(-50%, -50%); pointer-events: none; animation: pop-ripple 0.35s ease-out forwards; }
+    .click-ripple.right { border-color: #f59e0b; background: rgba(245, 158, 11, 0.35); }
+    @keyframes pop-ripple { from { transform: translate(-50%, -50%) scale(0.3); opacity: 1; } to { transform: translate(-50%, -50%) scale(1.6); opacity: 0; } }
+
+    .hint-bar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; font-size: 11px; color: var(--text-muted); margin-top: 8px; padding: 0 4px; }
+    .toast-msg { background: var(--bg-panel); border: 1px solid #1e293b; border-left: 3px solid var(--accent); border-radius: 8px; padding: 8px 12px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.5px; color: #10b981; margin-top: 8px; }
+
+    /* Mobile-only compact trackpad & type bar (hidden on PC) */
+    .mobile-only { display: block; margin-top: 10px; }
+    .trackpad-card { background: var(--bg-panel); border: 1px solid var(--border-subtle); border-radius: 12px; padding: 10px 12px; }
+    .trackpad-area { width: 100%; height: 105px; background: #060b16; border: 1.5px dashed #334155; border-radius: 8px; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #64748b; font-size: 11.5px; font-weight: 700; touch-action: none; user-select: none; }
+    .type-box { display: flex; gap: 6px; margin-top: 8px; }
+    .type-input { flex: 1; background: #020617; border: 1px solid #334155; color: #fff; padding: 9px 10px; border-radius: 8px; font-size: 12.5px; }
+    .type-btn { background: #0284c7; border: none; color: #fff; padding: 9px 14px; border-radius: 8px; font-weight: 800; font-size: 12px; cursor: pointer; }
+
+    /* Desktop / PC Wide Fullscreen-feel Layout */
+    @media (min-width: 900px) {
+      body { padding: 14px 22px; }
+      .container { max-width: 1440px; }
+      .topbar { flex-direction: row; align-items: center; justify-content: space-between; padding: 12px 18px; }
+      .top-nav { width: auto; min-width: 440px; }
+      .screen-card { padding: 12px 14px; }
+      #screen-img { width: auto; max-width: 100%; max-height: calc(100vh - 215px); object-fit: contain; }
+      .mobile-only { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <div class="topbar">
+    <div class="brand-wrap">
+      <div class="brand-left">
+        <img src="/assets/logo_dcsc.svg" alt="DCSC Logo" class="brand-logo">
+        <div>
+          <div class="brand-title"><span>DCSC</span> CYBER OPS CONSOLE</div>
+          <div class="brand-sub">Remote Desktop &bull; Live via Domain</div>
+        </div>
+      </div>
+      <div class="live-pill"><span class="live-dot"></span><span id="conn-status">DEMO</span></div>
+    </div>
+
+    <div class="top-nav">
+      <a href="/" class="tab-btn tab-inactive">⚡ Sabotase SCADA</a>
+      <a href="/desktop" class="tab-btn tab-active">🖥️ Remote Desktop</a>
+      <a href="/nas" class="tab-btn tab-inactive">📁 NAS Dadakan</a>
+      <a href="/multi" class="tab-btn tab-inactive" id="tab-multi">🖥️ Multi Session</a>
+    </div>
+  </div>
+
+  <div class="screen-card" id="screen-card">
+    <div class="screen-header">
+      <div class="screen-meta">
+        <div class="screen-title">🖥️ Layar Target — LIVE</div>
+        <div class="stream-stats" id="stream-info">Menghubungkan ke sesi flashdisk...</div>
+      </div>
+      <div class="screen-actions">
+        <button class="mini-btn" onclick="fetch('/api/desktop/keyboard?act=win'); toastLog.innerText='Tombol Windows (Start Menu) dikirim!';">⊞ Win</button>
+        <button class="mini-btn active" id="btn-live-kb" onclick="toggleLiveKb()">⌨️ Keyboard: AKTIF</button>
+        <button class="mini-btn active" id="btn-live-cursor" onclick="toggleLiveCursor()">🖱️ Live Cursor: ON</button>
+        <button class="mini-btn" id="btn-stream" onclick="toggleStream()">⏸️ Jeda</button>
+        <button class="mini-btn" onclick="fetchNextFrame(true)">🔄 Refresh</button>
+        <button class="mini-btn" onclick="toggleFullscreen()">⛶ Fullscreen</button>
+      </div>
+    </div>
+
+    <div class="screen-box" id="screen-box" tabindex="0">
+      <img id="screen-img" src="/assets/demo_desktop.svg" alt="Desktop Feed">
+    </div>
+
+    <div class="hint-bar">
+      <span>PC: Klik kiri, Klik kanan, Double-klik, Scroll roda mouse, &amp; langsung ketik di keyboard!</span>
+      <span id="kb-hint">⌨️ Fokus keyboard aktif</span>
+    </div>
+    <div class="toast-msg" style="border-left-color:#38bdf8; color:#7dd3fc;">Kontrol mouse &amp; keyboard aktif via domain saat flashdisk terhubung.</div>
+
+    <div class="toast-msg" id="toast-log">LOG: Menunggu aktivitas remote dari sesi flashdisk.</div>
+  </div>
+
+  <!-- MOBILE ONLY: Virtual Trackpad & Keyboard HP -->
+  <div class="mobile-only">
+    <div class="trackpad-card">
+      <div class="trackpad-area" id="trackpad">
+        <span>👆 Geser untuk kursor &bull; Tap untuk Klik Kiri</span>
+      </div>
+      <div class="type-box">
+        <input type="text" id="mobile-type-input" class="type-input" placeholder="Ketik teks ke laptop dari HP...">
+        <button class="type-btn" onclick="sendMobileText()">Kirim ➔</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="/assets/session_common.js?v=4"></script>
+<script>
+  let isStreaming = true;
+  let liveKeyboard = true;
+  let liveCursor = true;
+  let frameCount = 0;
+  let lastTime = Date.now();
+  let lastMoveSent = 0;
+  let lastWheelSent = 0;
+
+  const imgBox = document.getElementById('screen-box');
+  const screenImg = document.getElementById('screen-img');
+  const toastLog = document.getElementById('toast-log');
+  const streamInfo = document.getElementById('stream-info');
+  const mobileInput = document.getElementById('mobile-type-input');
+
+  // Remote through the public domain. The flashdisk polls /api/sync and executes
+  // whatever lands in the command queue, so no local IP is ever needed.
+  const nativeFetch = window.fetch.bind(window);
+  const REMOTE_ROUTES = {
+    '/api/desktop/mouse': 'mouse',
+    '/api/desktop/mouse_action': 'mouse',
+    '/api/desktop/keyboard': 'keyboard'
+  };
+  window.fetch = function(url, opts) {
+    if (typeof url === 'string' && url.startsWith('/api/desktop/')) {
+      const u = new URL(url, location.origin);
+      const cmd = REMOTE_ROUTES[u.pathname];
+      if (!cmd) return nativeFetch(url, opts);
+      const params = {};
+      u.searchParams.forEach((v, k) => { params[k] = v; });
+      return nativeFetch('/api/remote/command', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ cmd, params })
+      });
+    }
+    return nativeFetch(url, opts);
+  };
+
+  let lastFrameTs = 0;
+  let offlineShown = false;
+  let pollBusy = false;
+  let pollTimer = null;
+  let fpsWindow = [];
+  let pollDelay = 120;
+  let streamAbort = null;
+  let streamFailCount = 0;
+  let usingStream = true;
+
+  function refreshFpsInfo(liveAge) {
+    const now = Date.now();
+    fpsWindow.push(now);
+    while (fpsWindow.length && now - fpsWindow[0] > 3000) fpsWindow.shift();
+    const fps = fpsWindow.length > 1
+      ? (fpsWindow.length - 1) / ((fpsWindow[fpsWindow.length - 1] - fpsWindow[0]) / 1000)
+      : 0;
+    const age = liveAge == null ? 0 : Math.max(0, Math.round(liveAge));
+    streamInfo.innerText = 'LIVE | ' + age + 's lalu | frame #' + frameCount
+      + (fps ? ' | ' + fps.toFixed(1) + ' fps' : '') + (usingStream ? ' | STREAM' : '');
+  }
+
+  function paintFrameBytes(bytes) {
+    const blob = new Blob([bytes], { type: 'image/jpeg' });
+    const url = URL.createObjectURL(blob);
+    const pre = new Image();
+    pre.onload = function() {
+      const oldUrl = screenImg.dataset.blobUrl;
+      screenImg.src = url;
+      screenImg.dataset.blobUrl = url;
+      if (oldUrl) URL.revokeObjectURL(oldUrl);
+      frameCount++;
+      lastFrameTs = Date.now() / 1000;
+      offlineShown = false;
+      document.getElementById('conn-status').innerText = 'LIVE';
+      refreshFpsInfo(0);
+    };
+    pre.onerror = function() { URL.revokeObjectURL(url); };
+    pre.src = url;
+  }
+
+  // Mode utama: SATU koneksi stream biner (server push tiap frame ~10fps,
+  // tanpa polling, tanpa base64). Jauh lebih dekat ke feel IP lokal.
+  async function startFrameStream() {
+    if (!isStreaming) return;
+    const ctrl = new AbortController();
+    streamAbort = ctrl;
+    usingStream = true;
+    try {
+      const res = await nativeFetch('/api/frame/stream?_=' + Date.now(), {
+        cache: 'no-store', signal: ctrl.signal
+      });
+      if (!res.ok || !res.body) throw new Error('stream tidak tersedia');
+      streamFailCount = 0;
+      const reader = res.body.getReader();
+      let buf = new Uint8Array(0);
+      while (isStreaming && !ctrl.signal.aborted) {
+        const chunk = await reader.read();
+        if (chunk.done) break;
+        const val = chunk.value;
+        if (!val || !val.length) continue;
+        const merged = new Uint8Array(buf.length + val.length);
+        merged.set(buf); merged.set(val, buf.length);
+        buf = merged;
+        while (buf.length >= 4) {
+          const len = ((buf[0] << 24) >>> 0) | (buf[1] << 16) | (buf[2] << 8) | buf[3];
+          if (len <= 0 || len > 2000000) throw new Error('frame rusak');
+          if (buf.length < 4 + len) break;
+          paintFrameBytes(buf.subarray(4, 4 + len));
+          buf = buf.subarray(4 + len);
+        }
+      }
+    } catch (e) {
+      if (!ctrl.signal.aborted) streamFailCount++;
+    }
+    streamAbort = null;
+    if (!isStreaming) return;
+    if (streamFailCount >= 3) {
+      usingStream = false;
+      pollDelay = 120;
+      fetchNextFrame();
+      setTimeout(startFrameStream, 30000);
+      return;
+    }
+    setTimeout(startFrameStream, 800);
+  }
+
+  // Fallback: polling metadata 120ms + unduh JPEG mentah saat frame baru.
+  async function fetchNextFrame() {
+    if (!isStreaming || pollBusy || usingStream) return;
+    pollBusy = true;
+    try {
+      const metaRes = await nativeFetch(
+        '/api/frame?meta=1&since=' + encodeURIComponent(lastFrameTs) + '&_=' + Date.now(),
+        { cache: 'no-store' }
+      );
+      const d = await metaRes.json();
+      if (d.ok && d.frame) {
+        pollDelay = 120;
+        if (!d.unchanged && d.frame.ts && d.frame.ts !== lastFrameTs) {
+          const ts = d.frame.ts;
+          const imgRes = await nativeFetch(
+            '/api/frame?fmt=jpeg&ts=' + encodeURIComponent(ts) + '&_=' + Date.now(),
+            { cache: 'no-store' }
+          );
+          if (imgRes.ok) {
+            const bytes = new Uint8Array(await imgRes.arrayBuffer());
+            paintFrameBytes(bytes);
+          }
+        } else {
+          const age = Math.max(0, Math.round(Date.now() / 1000 - d.frame.ts));
+          streamInfo.innerText = 'LIVE | ' + age + 's lalu | frame #' + frameCount;
+        }
+        document.getElementById('conn-status').innerText = 'LIVE';
+        offlineShown = false;
+      } else {
+        pollDelay = 500;
+        if (!offlineShown) {
+          screenImg.src = '/assets/demo_desktop.svg';
+          streamInfo.innerText = 'MENUNGGU SESI FLASHDISK...';
+          document.getElementById('conn-status').innerText = 'OFFLINE';
+          offlineShown = true;
+        }
+      }
+    } catch (e) {
+      pollDelay = 1000;
+      streamInfo.innerText = 'KONEKSI DOMAIN GAGAL';
+      document.getElementById('conn-status').innerText = 'ERROR';
+    } finally {
+      pollBusy = false;
+      if (isStreaming && !usingStream) pollTimer = setTimeout(fetchNextFrame, pollDelay);
+    }
+  }
+
+  nativeFetch('/api/session').then(r => r.json()).then(d => {
+    if (d && d.label) {
+      const titleEl = document.querySelector('.screen-title');
+      if (titleEl) titleEl.innerText = '🖥️ Layar Target — ' + d.label;
+      const subEl = document.querySelector('.brand-sub');
+      if (subEl) subEl.innerText = 'Remote Desktop • ' + d.label + ' • Live via Domain' +
+        (d.ip ? ' • 🌐 ' + (d.isp || 'ISP ?') + ' (' + d.ip + ')' : '');
+    }
+  }).catch(() => {});
+
+  startFrameStream();
+
+  function toggleStream() {
+    isStreaming = !isStreaming;
+    document.getElementById('btn-stream').innerText = isStreaming ? '⏸️ Jeda' : '▶️ Lanjut';
+    document.getElementById('conn-status').innerText = isStreaming ? 'LIVE' : 'PAUSED';
+    if (isStreaming) {
+      if (pollTimer) { clearTimeout(pollTimer); pollTimer = null; }
+      streamFailCount = 0;
+      fpsWindow = [];
+      startFrameStream();
+    } else {
+      if (pollTimer) { clearTimeout(pollTimer); pollTimer = null; }
+      if (streamAbort) { try { streamAbort.abort(); } catch (e) {} streamAbort = null; }
+    }
+  }
+
+  function toggleLiveKb() {
+    liveKeyboard = !liveKeyboard;
+    const btn = document.getElementById('btn-live-kb');
+    btn.innerText = liveKeyboard ? "⌨️ Keyboard: AKTIF" : "⌨️ Keyboard: MATI";
+    btn.classList.toggle('active', liveKeyboard);
+    document.getElementById('kb-hint').innerText = liveKeyboard ? "⌨️ Fokus keyboard aktif" : "⌨️ Keyboard dimatikan";
+  }
+
+  function toggleLiveCursor() {
+    liveCursor = !liveCursor;
+    const btn = document.getElementById('btn-live-cursor');
+    btn.innerText = liveCursor ? "🖱️ Live Cursor: ON" : "🖱️ Live Cursor: OFF";
+    btn.classList.toggle('active', liveCursor);
+  }
+
+  function toggleFullscreen() {
+    const card = document.getElementById('screen-card');
+    if (!document.fullscreenElement) {
+      if (card.requestFullscreen) card.requestFullscreen();
+    } else {
+      if (document.exitFullscreen) document.exitFullscreen();
+    }
+  }
+
+  function getImgCoords(e) {
+    const rect = screenImg.getBoundingClientRect();
+    const xPct = Math.max(0, Math.min(100, ((e.clientX - rect.left) / rect.width) * 100));
+    const yPct = Math.max(0, Math.min(100, ((e.clientY - rect.top) / rect.height) * 100));
+    return { xPct, yPct, rect };
+  }
+
+  function showRipple(clientX, clientY, isRight = false) {
+    const boxRect = imgBox.getBoundingClientRect();
+    const rip = document.createElement('div');
+    rip.className = 'click-ripple' + (isRight ? ' right' : '');
+    rip.style.left = (clientX - boxRect.left) + 'px';
+    rip.style.top = (clientY - boxRect.top) + 'px';
+    imgBox.appendChild(rip);
+    setTimeout(() => rip.remove(), 380);
+  }
+
+  // Direct Left Click
+  imgBox.addEventListener('click', function(e) {
+    imgBox.focus();
+    const { xPct, yPct } = getImgCoords(e);
+    showRipple(e.clientX, e.clientY, false);
+    toastLog.innerText = "Klik Kiri (" + xPct.toFixed(1) + "%, " + yPct.toFixed(1) + "%)";
+    fetch('/api/desktop/mouse?act=click&x=' + xPct + '&y=' + yPct + '&btn=left');
+  });
+
+  // Direct Double Click
+  imgBox.addEventListener('dblclick', function(e) {
+    e.preventDefault();
+    const { xPct, yPct } = getImgCoords(e);
+    showRipple(e.clientX, e.clientY, false);
+    toastLog.innerText = "Double Klik (" + xPct.toFixed(1) + "%, " + yPct.toFixed(1) + "%)";
+    fetch('/api/desktop/mouse?act=click&x=' + xPct + '&y=' + yPct + '&btn=left&double=1');
+  });
+
+  // Direct Right Click (disable browser context menu)
+  imgBox.addEventListener('contextmenu', function(e) {
+    e.preventDefault();
+    imgBox.focus();
+    const { xPct, yPct } = getImgCoords(e);
+    showRipple(e.clientX, e.clientY, true);
+    toastLog.innerText = "Klik Kanan (" + xPct.toFixed(1) + "%, " + yPct.toFixed(1) + "%)";
+    fetch('/api/desktop/mouse?act=click&x=' + xPct + '&y=' + yPct + '&btn=right');
+  });
+
+  // Middle Click
+  imgBox.addEventListener('auxclick', function(e) {
+    if (e.button === 1) {
+      e.preventDefault();
+      const { xPct, yPct } = getImgCoords(e);
+      fetch('/api/desktop/mouse?act=click&x=' + xPct + '&y=' + yPct + '&btn=middle');
+    }
+  });
+
+  // Realtime Cursor Tracking on Hover
+  imgBox.addEventListener('mousemove', function(e) {
+    if (!liveCursor) return;
+    const now = Date.now();
+    if (now - lastMoveSent < 55) return;
+    lastMoveSent = now;
+    const { xPct, yPct } = getImgCoords(e);
+    fetch('/api/desktop/mouse?act=move&x=' + xPct + '&y=' + yPct);
+  });
+
+  // Realtime Mouse Wheel Scroll
+  imgBox.addEventListener('wheel', function(e) {
+    e.preventDefault();
+    const now = Date.now();
+    if (now - lastWheelSent < 60) return;
+    lastWheelSent = now;
+    const act = e.deltaY < 0 ? 'scroll_up' : 'scroll_down';
+    fetch('/api/desktop/mouse?act=' + act);
+  }, { passive: false });
+
+  // Realtime Direct Keyboard Input
+  window.addEventListener('keydown', function(e) {
+    if (!liveKeyboard) return;
+    if (document.activeElement === mobileInput) return;
+    if (['Control', 'Shift', 'Alt', 'Meta', 'OS'].includes(e.key)) return;
+
+    e.preventDefault();
+    const params = new URLSearchParams({
+      act: 'key',
+      key: e.key,
+      ctrl: e.ctrlKey ? '1' : '0',
+      alt: e.altKey ? '1' : '0',
+      shift: e.shiftKey ? '1' : '0',
+      meta: e.metaKey ? '1' : '0'
+    });
+    toastLog.innerText = "Key: " + (e.ctrlKey ? "Ctrl+" : "") + (e.altKey ? "Alt+" : "") + (e.shiftKey ? "Shift+" : "") + e.key;
+    fetch('/api/desktop/keyboard?' + params.toString());
+  });
+
+  // Mobile Virtual Trackpad & Input
+  const trackpad = document.getElementById('trackpad');
+  let lastTouchX = 0, lastTouchY = 0, touchStartTime = 0, didMove = false;
+  if (trackpad) {
+    trackpad.addEventListener('touchstart', function(e) {
+      if (e.touches.length === 1) {
+        lastTouchX = e.touches[0].clientX;
+        lastTouchY = e.touches[0].clientY;
+        touchStartTime = Date.now();
+        didMove = false;
+      }
+    }, { passive: true });
+
+    trackpad.addEventListener('touchmove', function(e) {
+      if (e.touches.length === 1) {
+        const curX = e.touches[0].clientX, curY = e.touches[0].clientY;
+        const dx = (curX - lastTouchX) * 1.8, dy = (curY - lastTouchY) * 1.8;
+        if (Math.abs(dx) > 1 || Math.abs(dy) > 1) {
+          didMove = true;
+          fetch('/api/desktop/mouse?act=delta&dx=' + dx.toFixed(0) + '&dy=' + dy.toFixed(0));
+        }
+        lastTouchX = curX; lastTouchY = curY;
+      }
+    }, { passive: true });
+
+    trackpad.addEventListener('touchend', function() {
+      if (!didMove && (Date.now() - touchStartTime) < 250) {
+        fetch('/api/desktop/mouse?act=click_only&btn=left');
+      }
+    });
+  }
+
+  function sendMobileText() {
+    const txt = mobileInput.value;
+    if (!txt) return;
+    toastLog.innerText = "Mengetik: " + txt;
+    fetch('/api/desktop/keyboard?act=type&text=' + encodeURIComponent(txt));
+    mobileInput.value = '';
+  }
+  if (mobileInput) {
+    mobileInput.addEventListener('keydown', function(e) {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        sendMobileText();
+      }
+    });
+  }
+</script>
+
+</body>
+</html>

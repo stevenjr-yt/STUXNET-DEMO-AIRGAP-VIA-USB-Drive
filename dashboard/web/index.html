@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>DCSC Cyber Ops Console &mdash; SCADA Remote</title>
+  <style>
+    :root {
+      --bg-base: #050a14;
+      --bg-panel: #0b1220;
+      --bg-elevated: #111a2e;
+      --border-subtle: rgba(56, 189, 248, 0.16);
+      --border-strong: rgba(56, 189, 248, 0.4);
+      --accent: #38bdf8;
+      --accent-deep: #0284c7;
+      --text-primary: #f8fafc;
+      --text-muted: #94a3b8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: radial-gradient(circle at top right, #0c1b36 0%, var(--bg-base) 55%); color: var(--text-primary); padding: 16px; display: flex; flex-direction: column; align-items: center; min-height: 100vh; }
+    .container { width: 100%; max-width: 520px; }
+
+    /* Brand Top Bar */
+    .topbar { display: flex; flex-direction: column; gap: 12px; margin-bottom: 16px; padding: 14px 16px; background: var(--bg-panel); border: 1px solid var(--border-subtle); border-radius: 14px; }
+    .brand-wrap { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .brand-left { display: flex; align-items: center; gap: 12px; min-width: 0; flex: 1; }
+    .brand-left > div { min-width: 0; flex: 1; }
+    .brand-logo { width: 44px; height: 44px; border-radius: 10px; background: #f8fafc; padding: 4px; object-fit: contain; flex-shrink: 0; box-shadow: 0 2px 10px rgba(56, 189, 248, 0.25); }
+    .brand-title { font-size: 14.5px; font-weight: 900; letter-spacing: 0.03em; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .brand-title span { color: var(--accent); }
+    .brand-sub { font-size: 11.5px; color: var(--text-muted); margin-top: 2px; }
+    .live-pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.35); color: #34d399; font-size: 11px; font-weight: 800; flex-shrink: 0; }
+    .live-dot { width: 7px; height: 7px; border-radius: 50%; background: #10b981; animation: pulse-dot 1.4s infinite; }
+    @keyframes pulse-dot { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+
+    .top-nav { display: flex; flex-wrap: wrap; gap: 8px; width: 100%; }
+    .tab-btn { flex: 1 1 auto;; text-align: center;white-space: nowrap; padding: 10px 12px; border-radius: 10px; font-weight: 800; font-size: 12.5px; text-decoration: none; color: #fff; transition: background 0.15s ease, transform 0.1s ease; }
+    .tab-active { background: linear-gradient(135deg, var(--accent-deep), #0369a1); box-shadow: 0 4px 14px rgba(2, 132, 199, 0.35); }
+    .tab-inactive { background: var(--bg-elevated); color: var(--text-muted); border: 1px solid rgba(148, 163, 184, 0.12); }
+    .tab-inactive:hover { color: #fff; border-color: var(--border-strong); }
+
+    /* Responsive Dashboard Grid (1 col on HP, 2 cols on PC) */
+    .dashboard-grid { display: grid; grid-template-columns: 1fr; gap: 14px; align-items: start; }
+    .col-stack { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+
+    .quick-links { display: grid; grid-template-columns: 1fr; gap: 8px; }
+    .btn-nas-cta { display: flex; justify-content: space-between; align-items: center; gap: 10px; background: linear-gradient(135deg, #0284c7, #0f766e); padding: 12px 14px; border-radius: 10px; text-decoration: none; color: #fff; font-weight: 800; font-size: 13px; box-shadow: 0 4px 14px rgba(2, 132, 199, 0.25); transition: transform 0.15s ease, filter 0.15s ease; }
+    .btn-nas-cta:hover { filter: brightness(1.08); transform: translateY(-1px); }
+
+    .monitor-card { background: var(--bg-panel); border: 1.5px solid var(--border-strong); border-radius: 14px; padding: 16px; transition: all 0.25s ease; box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45); }
+    .mon-header { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .badge { background: #dc2626; color: #fff; font-size: 10.5px; font-weight: 800; padding: 3px 10px; border-radius: 20px; letter-spacing: 0.05em; }
+    .mon-title { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); }
+    .mon-val { font-size: 36px; font-weight: 900; color: var(--accent); margin: 6px 0 2px 0; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-variant-numeric: tabular-nums; }
+    .mon-sub { font-size: 13px; font-weight: 700; color: #e2e8f0; }
+    .mon-desc { font-size: 12px; color: #cbd5e1; margin-top: 6px; line-height: 1.45; }
+
+    .stat-row { display: flex; justify-content: space-between; font-size: 12px; margin-top: 6px; }
+    .stat-label { color: var(--text-muted); }
+    .stat-val { font-weight: 700; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+
+    .hw-card { background: var(--bg-panel); border: 1px solid var(--border-subtle); border-radius: 14px; padding: 14px; }
+    .hw-title { font-size: 11.5px; font-weight: 900; color: #fbbf24; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 10px; display: flex; align-items: center; gap: 6px; }
+    .hw-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 8px; }
+    .hw-row:last-child { margin-bottom: 0; }
+    .hw-btn { background: var(--bg-elevated); border: 1px solid #334155; color: #f1f5f9; padding: 10px 8px; border-radius: 8px; font-size: 12px; font-weight: 800; cursor: pointer; text-align: center; transition: background 0.15s ease, border-color 0.15s ease, transform 0.1s ease; }
+    .hw-btn:hover { border-color: var(--accent); background: #172540; }
+    .hw-btn:active { transform: scale(0.97); background: var(--accent-deep); }
+    .hw-btn-siren { background: linear-gradient(135deg, #b91c1c, #991b1b); color: #fff; border-color: #ef4444; grid-column: span 3; font-size: 12.5px; }
+    .hw-btn-siren-stop { background: linear-gradient(135deg, #ef4444, #b91c1c); color: #fff; border-color: #fca5a5; grid-column: span 3; font-size: 12.5px; animation: pulse-red 0.8s infinite alternate; }
+    @keyframes pulse-red { from { opacity: 1; transform: scale(1); } to { opacity: 0.85; transform: scale(0.98); } }
+
+    .section-label { font-size: 11px; font-weight: 800; color: var(--text-muted); text-transform: uppercase; margin-bottom: 10px; letter-spacing: 0.05em; }
+    .btn-grid { display: grid; grid-template-columns: 1fr; gap: 9px; width: 100%; }
+    .btn { display: flex; justify-content: space-between; align-items: center; padding: 13px 16px; border-radius: 10px; font-weight: 800; font-size: 13.5px; text-decoration: none; color: #fff; border: none; cursor: pointer; transition: transform 0.1s ease, filter 0.15s ease; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35); }
+    .btn:hover { filter: brightness(1.08); }
+    .btn:active { transform: scale(0.98); }
+
+    .btn-normal { background: linear-gradient(135deg, #0284c7, #0369a1); }
+    .btn-overspeed { background: linear-gradient(135deg, #dc2626, #b91c1c); }
+    .btn-underspeed { background: linear-gradient(135deg, #d97706, #b45309); }
+    .btn-toggle { background: linear-gradient(135deg, #7c3aed, #6d28d9); }
+    .btn-purge { background: linear-gradient(135deg, #16a34a, #15803d); }
+
+    .toast { background: #0f172a; border-left: 4px solid var(--accent); border-radius: 8px; padding: 10px 12px; font-size: 12px; color: var(--accent); font-weight: 700; }
+    .log-box { background: var(--bg-panel); border: 1px solid #1e293b; border-radius: 8px; padding: 10px 12px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.5px; color: #10b981; line-height: 1.45; word-break: break-word; }
+
+    /* Desktop / PC Wide Layout */
+    @media (min-width: 900px) {
+      body { padding: 22px 28px; }
+      .container { max-width: 1240px; }
+      .topbar { flex-direction: row; align-items: center; justify-content: space-between; padding: 14px 20px; }
+      .top-nav { width: auto; min-width: 440px; }
+      .dashboard-grid { grid-template-columns: 1.05fr 1fr; gap: 18px; }
+      .quick-links { grid-template-columns: 1fr 1fr; gap: 10px; }
+      .btn-grid { grid-template-columns: 1fr 1fr; }
+      .btn-purge { grid-column: span 2; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <div class="topbar">
+    <div class="brand-wrap">
+      <div class="brand-left">
+        <img src="/assets/logo_dcsc.svg" alt="DCSC Logo" class="brand-logo">
+        <div>
+          <div class="brand-title"><span>DCSC</span> CYBER OPS CONSOLE</div>
+          <div class="brand-sub">Darmajaya Cyber Security Club &bull; SCADA Command Deck</div>
+          <div class="brand-sub" id="session-net" style="color:#7dd3fc; font-size:10.5px;"></div>
+        </div>
+      </div>
+      <div class="live-pill" id="session-pill"><span class="live-dot"></span><span id="session-text">MENUNGGU SESI</span></div>
+    </div>
+
+    <div class="top-nav">
+      <a href="/" class="tab-btn tab-active">⚡ Sabotase SCADA</a>
+      <a href="/desktop" class="tab-btn tab-inactive">🖥️ Remote Desktop</a>
+      <a href="/nas" class="tab-btn tab-inactive">📁 NAS Dadakan</a>
+      <a href="/multi" class="tab-btn tab-inactive" id="tab-multi">🖥️ Multi Session</a>
+    </div>
+  </div>
+
+  <div class="dashboard-grid">
+    <!-- KOLOM KIRI: TELEMETRI, SABOTASE & LOG -->
+    <div class="col-stack">
+      <div class="monitor-card" id="card">
+        <div class="mon-header">
+          <div class="mon-title">TELEMETRI REALTIME KORBAN</div>
+          <span class="badge">DCSC REDOPS</span>
+        </div>
+        <div class="mon-val" id="disp-hz">1064 Hz</div>
+        <div class="mon-sub" id="disp-rpm">63,840 RPM &bull; NORMAL (AMAN)</div>
+        <div class="mon-desc" id="disp-desc">Kecepatan putar rotor stabil pada batas aman pabrik.</div>
+
+        <div class="stat-row" style="margin-top: 10px; border-top: 1px solid #1e293b; padding-top: 8px;">
+          <span class="stat-label">Beban Resonansi:</span>
+          <span class="stat-val" id="disp-stress">100%</span>
+        </div>
+        <div class="stat-row">
+          <span class="stat-label">Sensor MitM Spoofing:</span>
+          <span class="stat-val" id="disp-spoof">AKTIF (MENIPU OPERATOR)</span>
+        </div>
+        <div class="stat-row" style="border-top: 1px solid #1e293b; padding-top: 8px; margin-top: 8px;">
+          <span class="stat-label">Layar Korban:</span>
+          <span class="stat-val" id="disp-scada" style="color:#22c55e;">HIJAU (NORMAL)</span>
+        </div>
+      </div>
+
+      <div class="hw-card">
+        <div class="section-label">KONTROL SABOTASE SENTRIFUGAL (PROYEKTOR):</div>
+        <div class="btn-grid">
+          <button class="btn btn-overspeed" onclick="sendAction('overspeed')">
+            <span>💥 OVER-SPEED</span>
+            <span>1.410 Hz ➔</span>
+          </button>
+          <button class="btn btn-underspeed" onclick="sendAction('underspeed')">
+            <span>⚠️ UNDER-SPEED</span>
+            <span>2 Hz ➔</span>
+          </button>
+          <button class="btn btn-toggle" onclick="sendAction('toggle_spoof')">
+            <span>🕵️ KEDOK SCADA</span>
+            <span>MitM ➔</span>
+          </button>
+          <button class="btn btn-normal" onclick="sendAction('normal')">
+            <span>🟢 NORMAL</span>
+            <span>1.064 Hz ➔</span>
+          </button>
+          <button class="btn btn-purge" onclick="sendAction('reset')">
+            <span>🛡️ EMERGENCY STOP (PURGE PLC)</span>
+            <span>Reset ➔</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="toast" id="toast-msg">⚡ DCSC Console terhubung ke target. Pilih aksi!</div>
+      <div class="log-box" id="disp-log">LOG: Sistem standby.</div>
+    </div>
+
+    <!-- KOLOM KANAN: HARDWARE, WALLPAPER & AKSES CEPAT -->
+    <div class="col-stack">
+      <div class="quick-links">
+        <a href="/desktop" class="btn-nas-cta" style="background: linear-gradient(135deg, #0284c7, #1e3a8a);">
+          <span>🖥️ Remote Desktop &amp; Kursor</span>
+          <span>Buka ➔</span>
+        </a>
+        <a href="/nas" class="btn-nas-cta">
+          <span>📁 NAS Drive C: / D:</span>
+          <span>Masuk ➔</span>
+        </a>
+      </div>
+
+      <div class="hw-card">
+        <div class="hw-title"><span>🔊</span> KENDALI VOLUME SUARA &amp; SIRINE LAPTOP:</div>
+        <div class="hw-row">
+          <button class="hw-btn" onclick="sendHw('volume', 'up')">🔊 Vol (+)</button>
+          <button class="hw-btn" onclick="sendHw('volume', 'down')">🔉 Vol (-)</button>
+          <button class="hw-btn" onclick="sendHw('volume', 'mute')">🔇 Mute</button>
+        </div>
+        <div class="hw-row">
+          <button class="hw-btn" style="grid-column: span 3;" onclick="sendHw('volume', 'max')">📢 Set Volume 100% Maksimal</button>
+          <button id="btn-siren" class="hw-btn hw-btn-siren" onclick="toggleSiren()">🚨 BUNYIKAN SIRINE LOOPING (BERBUNYI TERUS)!</button>
+          <button id="btn-alert-sound" class="hw-btn hw-btn-siren" style="background: linear-gradient(135deg, #c2410c, #9a3412); border-color: #fb923c;" onclick="toggleAlertSound()">📢 BUNYIKAN ALERT DARURAT NON-STOP (SUARA SIRINE)!</button>
+          <div style="grid-column: 1 / -1; font-size: 10.5px; color: #94a3af; line-height: 1.4;">Alert bawaan SC asli menyertakan kedip kecerahan 100% ↔ 10%. Matikan alert untuk menghentikan blackout berkedip, lalu atur kecerahan manual.</div>
+        </div>
+
+        <div class="hw-title" style="margin-top:12px; color:#38bdf8;"><span>☀️</span> KENDALI KECERAHAN LAYAR LAPTOP:</div>
+        <div class="hw-row">
+          <button class="hw-btn" onclick="sendHw('brightness', '100')">☀️ 100% Terang</button>
+          <button class="hw-btn" onclick="sendHw('brightness', '50')">🌓 50% Sedang</button>
+          <button class="hw-btn" style="color:#f87171;" onclick="sendHw('brightness', '5')">🌑 5% Blackout!</button>
+        </div>
+      </div>
+
+      <div class="hw-card" style="border-color: rgba(56, 189, 248, 0.35);">
+        <div class="hw-title" style="color: #38bdf8;"><span>🎨</span> KENDALI WALLPAPER &amp; PROYEKTOR:</div>
+
+        <div style="font-size: 11px; font-weight: 800; color: #94a3af; margin-bottom: 6px;">1. GANTI WALLPAPER DESKTOP WINDOWS:</div>
+        <div class="hw-row" style="grid-template-columns: 1fr 1fr;">
+          <button class="hw-btn" style="background:#450a0a; border-color:#ef4444; color:#fca5a5;" onclick="sendImgAction('wallpaper', 'alert')">🔴 Wallpaper Alert Nuklir</button>
+          <button class="hw-btn" style="background:#082f49; border-color:#38bdf8; color:#7dd3fc;" onclick="sendImgAction('wallpaper', 'scada')">🔵 Wallpaper SCADA Blueprint</button>
+        </div>
+
+        <div style="font-size: 11px; font-weight: 800; color: #94a3af; margin: 10px 0 6px 0;">2. TAMPILKAN GAMBAR LANGSUNG DI LAYAR PROYEKTOR:</div>
+        <div class="hw-row" style="grid-template-columns: 1fr 1fr;">
+          <button class="hw-btn" style="background:#1e1b4b; border-color:#818cf8; color:#c7d2fe;" onclick="sendImgAction('show', 'alert')">📺 Buka Alert Nuklir</button>
+          <button class="hw-btn" style="background:#064e3b; border-color:#34d399; color:#a7f3d0;" onclick="sendImgAction('show', 'diagram')">📺 Buka Diagram Alur</button>
+        </div>
+
+        <div style="font-size: 11px; font-weight: 800; color: #94a3af; margin: 10px 0 6px 0;">3. UPLOAD GAMBAR DARI HP / PC:</div>
+        <form id="image-upload-form" style="display:flex; flex-direction:column; gap:8px;">
+          <input type="file" id="image-upload-file" accept="image/*" required style="background:#050a14; border:1px dashed #38bdf8; padding:8px; border-radius:6px; color:#cbd5e1; font-size:12px;">
+          <div style="display:grid; grid-template-columns: 1fr 1fr; gap:6px;">
+            <button type="submit" data-mode="show" class="hw-btn" style="background:#0284c7; color:#fff; font-size:11.5px; cursor:pointer;">🖼️ Tampilkan di Layar</button>
+            <button type="submit" data-mode="wallpaper" class="hw-btn" style="background:#16a34a; color:#fff; font-size:11.5px; cursor:pointer;">💻 Jadikan Wallpaper</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="/assets/session_common.js?v=4"></script>
+<script>
+  let isSirenOn = false;
+  let isAlertSoundOn = false;
+
+  if (window.location.search.includes('img_ok')) {
+    document.getElementById('toast-msg').innerText = "✔ Gambar Berhasil Diterapkan ke Laptop!";
+  }
+
+  function toast(text) {
+    const el = document.getElementById('toast-msg');
+    if (el) el.innerText = text;
+  }
+
+  async function relayCommand(cmd, params) {
+    try {
+      const res = await fetch('/api/remote/command', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ cmd, params })
+      });
+      return await res.json();
+    } catch (e) {
+      return { ok: false };
+    }
+  }
+
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  async function waitResult(id, tries = 60) {
+    for (let i = 0; i < tries; i++) {
+      try {
+        const res = await fetch('/api/remote/result?id=' + id);
+        const d = await res.json();
+        if (d.result) return d.result;
+      } catch (e) {}
+      await sleep(250);
+    }
+    return { ok: false, error: 'Flashdisk belum merespons. Colok flashdisk lalu jalankan demo.' };
+  }
+
+  async function sendHw(type, val) {
+    const r = await relayCommand('hardware', { type, val });
+    toast(r.ok ? '✔ Perintah hardware dikirim ke laptop via domain.' : '⚠️ Gagal mengirim hardware.');
+    setTimeout(updateStatus, 1200);
+  }
+
+  async function toggleSiren() {
+    const val = isSirenOn ? 'stop' : 'start';
+    const r = await relayCommand('hardware', { type: 'siren', val });
+    toast(r.ok ? (val === 'start' ? '🚨 Sirine dinyalakan di laptop.' : '🛑 Sirine dimatikan.') : '⚠️ Gagal mengirim sirine.');
+    if (r.ok) updateSirenBtn(!isSirenOn);
+    setTimeout(updateStatus, 1200);
+  }
+
+  function updateSirenBtn(active) {
+    isSirenOn = !!active;
+    const btn = document.getElementById('btn-siren');
+    if (!btn) return;
+    if (isSirenOn) {
+      btn.innerText = "🛑 MATIKAN SIRINE (SEDANG BERBUNYI LOOPING)!";
+      btn.className = "hw-btn hw-btn-siren-stop";
+    } else {
+      btn.innerText = "🚨 BUNYIKAN SIRINE LOOPING (BERBUNYI TERUS)!";
+      btn.className = "hw-btn hw-btn-siren";
+    }
+  }
+
+  async function toggleAlertSound() {
+    const val = isAlertSoundOn ? 'stop' : 'start';
+    const r = await relayCommand('hardware', { type: 'alert_sound', val });
+    toast(r.ok ? (val === 'start' ? '📢 Alert darurat dinyalakan.' : '🔇 Alert darurat dimatikan.') : '⚠️ Gagal mengirim alert.');
+    if (r.ok) updateAlertSoundBtn(!isAlertSoundOn);
+    setTimeout(updateStatus, 1200);
+  }
+
+  function updateAlertSoundBtn(active) {
+    isAlertSoundOn = !!active;
+    const btn = document.getElementById('btn-alert-sound');
+    if (!btn) return;
+    if (isAlertSoundOn) {
+      btn.innerText = "🛑 MATIKAN ALERT DARURAT NON-STOP!";
+      btn.className = "hw-btn hw-btn-siren-stop";
+      btn.style.background = "";
+      btn.style.borderColor = "";
+    } else {
+      btn.innerText = "📢 BUNYIKAN ALERT DARURAT NON-STOP (SUARA SIRINE)!";
+      btn.className = "hw-btn hw-btn-siren";
+      btn.style.background = "linear-gradient(135deg, #c2410c, #9a3412)";
+      btn.style.borderColor = "#fb923c";
+    }
+  }
+
+  async function sendImgAction(act, preset) {
+    const r = await relayCommand('image', { act, preset });
+    if (!r.ok || !r.id) { toast('⚠️ Gagal mengantre gambar. Cek koneksi domain.'); return; }
+    toast('Mengirim gambar ke laptop...');
+    const res = await waitResult(r.id, 40);
+    if (res.ok) {
+      toast(act === 'wallpaper' ? '✔ Wallpaper laptop berhasil diganti!' : '✔ Gambar tampil di layar laptop!');
+    } else {
+      toast('⚠️ ' + (res.error || 'Gagal menampilkan gambar di laptop.'));
+    }
+  }
+
+  function sendAction(act) {
+    if (navigator.vibrate) navigator.vibrate(60);
+    document.getElementById('toast-msg').innerText = "Mengirim perintah simulasi...";
+    fetch('/api/action?act=' + act)
+      .then(res => res.json())
+      .then(data => {
+        document.getElementById('toast-msg').innerText = "✔ Perintah simulasi diterapkan.";
+        updateStatus();
+      })
+      .catch(err => {
+        document.getElementById('toast-msg').innerText = "Gagal mengirim perintah simulasi.";
+      });
+  }
+
+  function updateStatus() {
+    fetch('/api/status')
+      .then(res => res.json())
+      .then(d => {
+        const hz = Number(d.frequency_hz ?? d.freq ?? 0);
+        const rpm = Number(d.rpm ?? Math.round(hz * 60));
+        const stress = Number(d.stress_pct ?? d.stress ?? 0);
+        const spoof = Boolean(d.spoofing_active ?? d.spoof ?? false);
+        const compromised = Boolean(d.system_compromised ?? d.compromised ?? spoof);
+
+        document.getElementById('disp-hz').innerText = hz + " Hz";
+        document.getElementById('disp-rpm').innerText = rpm.toLocaleString() + " RPM • " + (hz === 1064 ? "NORMAL (AMAN)" : (hz > 1064 ? "OVER-SPEED KRITIS!" : "UNDER-SPEED KRITIS!"));
+        document.getElementById('disp-stress').innerText = stress + "%";
+        document.getElementById('disp-log').innerText = "LOG: " + (d.last_action || "Sistem standby.");
+
+        updateSirenBtn(Boolean(d.siren));
+        updateAlertSoundBtn(Boolean(d.alert_sound));
+
+        const card = document.getElementById('card');
+        const scada = document.getElementById('disp-scada');
+        const spoofEl = document.getElementById('disp-spoof');
+
+        spoofEl.innerText = spoof ? "AKTIF (MENIPU OPERATOR)" : "MATI (TERBONGKAR)";
+        spoofEl.style.color = spoof ? "#22c55e" : "#ef4444";
+
+        if (hz === 1064) {
+          card.style.background = "#0f172a";
+          card.style.borderColor = "#38bdf8";
+          document.getElementById('disp-hz').style.color = "#38bdf8";
+          document.getElementById('disp-desc').innerText = "Kecepatan putar rotor stabil pada batas aman pabrik.";
+        } else if (hz > 1064) {
+          card.style.background = "#450a0a";
+          card.style.borderColor = "#ef4444";
+          document.getElementById('disp-hz').style.color = "#ef4444";
+          document.getElementById('disp-desc').innerText = "BAHAYA! Rotor aluminium berputar 84.600 RPM. Tabung sentrifugal meledak retak!";
+        } else {
+          card.style.background = "#422006";
+          card.style.borderColor = "#f59e0b";
+          document.getElementById('disp-hz').style.color = "#f59e0b";
+          document.getElementById('disp-desc').innerText = "BAHAYA! Resonansi harmonik ekstrem merusak bantalan silinder!";
+        }
+
+        if (spoof && compromised) {
+          scada.innerText = "HIJAU (1.064 Hz NORMAL) - [SPOOFED]";
+          scada.style.color = "#22c55e";
+        } else {
+          scada.innerText = "MERAH / ALARM NYATA (" + hz + " Hz)";
+          scada.style.color = "#ef4444";
+        }
+      })
+      .catch(e => {});
+  }
+
+  (function initImageUpload() {
+    const form = document.getElementById('image-upload-form');
+    const input = document.getElementById('image-upload-file');
+    if (!form || !input) return;
+    form.addEventListener('submit', function(e) {
+      e.preventDefault();
+      const file = input.files[0];
+      if (!file) return;
+      if (file.size > 3 * 1024 * 1024) { toast('Maksimal 3 MB per gambar.'); return; }
+      const mode = e.submitter ? e.submitter.dataset.mode : 'show';
+      const reader = new FileReader();
+      reader.onload = async function() {
+        const b64 = String(reader.result).split(',')[1];
+        toast('Mengirim ' + file.name + ' ke laptop...');
+        const reply = await relayCommand('image_upload', { filename: file.name, b64, mode });
+        if (!reply.ok || !reply.id) { toast('⚠️ Gagal mengantre gambar. Cek koneksi domain.'); return; }
+        const res = await waitResult(reply.id, 60);
+        if (res.ok) {
+          toast('✔ ' + file.name + (mode === 'wallpaper' ? ' jadi wallpaper laptop.' : ' tampil di layar laptop.'));
+        } else {
+          toast('⚠️ ' + (res.error || 'Gagal mengirim gambar ke laptop.'));
+        }
+      };
+      reader.readAsDataURL(file);
+    });
+  })();
+
+  let sessionWasActive = false;
+  async function refreshSession() {
+    try {
+      const d = await (await fetch('/api/session')).json();
+      const pill = document.getElementById('session-pill');
+      const text = document.getElementById('session-text');
+      if (!pill || !text) return;
+      if (d.active) {
+        const jumlah = d.count && d.count > 1 ? ' [' + d.active_count + '/' + d.count + ' sesi]' : '';
+        text.innerText = 'SESI AKTIF' + (d.label ? ': ' + d.label : '') + jumlah;
+        pill.style.background = 'rgba(16,185,129,.12)';
+        pill.style.borderColor = 'rgba(16,185,129,.35)';
+        pill.style.color = '#34d399';
+        if (!sessionWasActive) toast('⚡ Flashdisk terhubung' + (d.label ? ' (' + d.label + ')' : '') + '. Kontrol realtime siap!');
+      } else {
+        text.innerText = 'BELUM ADA SESI';
+        pill.style.background = 'rgba(239,68,68,.12)';
+        pill.style.borderColor = 'rgba(239,68,68,.35)';
+        pill.style.color = '#fca5a5';
+      }
+      const net = document.getElementById('session-net');
+      if (net) {
+        net.innerText = (d.active && d.ip)
+          ? ('🌐 ' + (d.isp || 'ISP tidak diketahui') + ' • ' + d.ip + (d.ip_source === 'cf' ? ' • via Cloudflare' : ''))
+          : '';
+      }
+      sessionWasActive = d.active;
+    } catch (e) {}
+  }
+  refreshSession();
+  setInterval(refreshSession, 2000);
+
+  setInterval(updateStatus, 800);
+</script>
+
+</body>
+</html>

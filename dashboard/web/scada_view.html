@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Natanz Nuclear Centrifuge Telemetry</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&family=JetBrains+Mono:wght@600;800&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #0f172a;
+    padding: 24px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    font-family: 'Inter', sans-serif;
+  }
+  .scada-panel {
+    width: 1100px;
+    background: #ffffff;
+    border-radius: 14px;
+    border: 2px solid #cbd5e1;
+    box-shadow: 0 20px 45px rgba(0,0,0,0.3);
+    overflow: hidden;
+  }
+  .panel-header {
+    background: #0284c7;
+    color: #ffffff;
+    padding: 16px 24px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .panel-title { font-size: 18px; font-weight: 800; display: flex; align-items: center; gap: 10px; }
+  .panel-badge { background: #ef4444; color: #ffffff; font-size: 12px; font-weight: 800; padding: 4px 12px; border-radius: 20px; text-transform: uppercase; }
+
+  .panel-body { padding: 24px 28px; background: #f8fafc; }
+  .grid-compare {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+    margin-bottom: 20px;
+  }
+  .card-compare {
+    border-radius: 10px;
+    padding: 20px;
+    border: 2px solid;
+  }
+  .card-real {
+    background: #fef2f2;
+    border-color: #f87171;
+  }
+  .card-scada {
+    background: #f0fdf4;
+    border-color: #4ade80;
+  }
+  .card-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 14px;
+    border-bottom: 1.5px solid rgba(0,0,0,0.1);
+    padding-bottom: 8px;
+  }
+  .card-title { font-size: 15px; font-weight: 800; }
+  .title-red { color: #b91c1c; }
+  .title-green { color: #15803d; }
+  .status-pill { font-size: 11px; font-weight: 800; padding: 3px 10px; border-radius: 12px; text-transform: uppercase; }
+  .pill-red { background: #fee2e2; color: #b91c1c; }
+  .pill-green { background: #dcfce7; color: #15803d; }
+
+  .metric-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+    font-size: 13.5px;
+  }
+  .metric-label { color: #475569; font-weight: 600; }
+  .metric-val { font-family: 'JetBrains Mono', monospace; font-size: 17px; font-weight: 800; }
+
+  .callout-mitm {
+    background: #eff6ff;
+    border-left: 5px solid #0284c7;
+    border-radius: 0 8px 8px 0;
+    padding: 14px 18px;
+    font-size: 13px;
+    color: #0369a1;
+    line-height: 1.5;
+  }
+</style>
+</head>
+<body>
+
+<div class="scada-panel">
+  <div class="panel-header">
+    <div class="panel-title">
+      <span>⚙️ NATANZ CENTRIFUGE CASCADE A24 - TELEMETRI DUALITAS SABOTASE</span>
+    </div>
+    <div class="panel-badge">PLC S7-300 HOOKED (MAN-IN-THE-MIDDLE)</div>
+  </div>
+
+  <div class="panel-body">
+    <div class="grid-compare">
+      <!-- Real Physical Condition -->
+      <div class="card-compare card-real">
+        <div class="card-head">
+          <span class="card-title title-red">KONDISI FISIK ASLI DI RUANG SENTRIFUGAL</span>
+          <span class="status-pill pill-red">DESTRUKTIF</span>
+        </div>
+        <div class="metric-row">
+          <span class="metric-label">Frekuensi Motor Inverter:</span>
+          <span class="metric-val" style="color:#b91c1c;">1.410 Hz (Over-speed) ➔ 2 Hz</span>
+        </div>
+        <div class="metric-row">
+          <span class="metric-label">Kecepatan Putar Rotor IR-1:</span>
+          <span class="metric-val" style="color:#b91c1c;">84.600 RPM (Batas Kritis: 65k)</span>
+        </div>
+        <div class="metric-row">
+          <span class="metric-label">Getaran & Tekanan Gas UF6:</span>
+          <span class="metric-val" style="color:#b91c1c;">RESONANSI EKSTREM (RETAK)</span>
+        </div>
+        <div class="metric-row">
+          <span class="metric-label">Status Kerusakan Fisik:</span>
+          <span class="metric-val" style="color:#b91c1c;">~1.000 TABUNG SENTRIFUGAL HANCUR</span>
+        </div>
+      </div>
+
+      <!-- Fake SCADA Operator Display -->
+      <div class="card-compare card-scada">
+        <div class="card-head">
+          <span class="card-title title-green">TAMPILAN MONITOR TEKNISI (WINCC SCADA)</span>
+          <span class="status-pill pill-green">MANIPULASI / FAKE</span>
+        </div>
+        <div class="metric-row">
+          <span class="metric-label">Frekuensi Ditampilkan:</span>
+          <span class="metric-val" style="color:#15803d;">1.064 Hz (Replay Loop 21 Detik)</span>
+        </div>
+        <div class="metric-row">
+          <span class="metric-label">Kecepatan Ditampilkan:</span>
+          <span class="metric-val" style="color:#15803d;">63.840 RPM (Status Normal)</span>
+        </div>
+        <div class="metric-row">
+          <span class="metric-label">Indikator Alarm Ruangan:</span>
+          <span class="metric-val" style="color:#15803d;">HIJAU (NO ERROR DETECTED)</span>
+        </div>
+        <div class="metric-row">
+          <span class="metric-label">Reaksi Operator Ruang Kontrol:</span>
+          <span class="metric-val" style="color:#15803d;">TIDAK MENYADARI SABOTASE</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="callout-mitm">
+      <strong>Mengapa Seluruh Isi Ruangan Bisa Dikendalikan & Hancur?</strong> Stuxnet membajak pustaka driver komunikasi <code>s7otbxdx.dll</code> pada software Siemens Step 7. Saat teknisi memprogram PLC, Stuxnet menyisipkan blok kode DB890 ke PLC Siemens S7-300 yang mengendalikan konverter frekuensi motor. Di saat yang sama, Stuxnet merekam data telemetri normal selama 21 detik dan memutarnya berulang-ulang ke layar monitor SCADA (MitM attack), sehingga mesin meledak secara fisik tanpa memicu alarm apapun!
+    </div>
+  </div>
+</div>
+
+</body>
+</html>
