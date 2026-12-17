@@ -115,6 +115,19 @@ dan kontrol langsung aktif.
   mengirim sekitar 1 frame/detik dan polling perintah tiap ~0,5 detik. Optimasi web memangkas
   delay tambahan di sisi server/halaman.
 
+## Download EXE & APK
+
+Berkas siap pakai tersedia di folder [`release/`](release/):
+
+- [`STUXNET.exe`](release/STUXNET.exe) — demo self-contained untuk Windows
+- [`STUXNET_WATCHER.exe`](release/STUXNET_WATCHER.exe) — mode auto-start saat flashdisk dicolok
+- [`STUXNET.apk`](release/STUXNET.apk) — aplikasi Android kontrol via domain
+- [`UNDANGAN DIGITAL.APK`](release/UNDANGAN%20DIGITAL.APK) — varian dengan nama/ikon Undangan Digital (package berbeda, bisa dipasang berdampingan)
+- [`BACA_INI.txt`](release/BACA_INI.txt) — catatan singkat isi folder rilis
+
+> [!IMPORTANT]
+> Baca [`SECURITY.md`](SECURITY.md) sebelum menggunakan atau mengembangkan repositori ini. Proyek ini hanya untuk simulasi edukasi di lingkungan terkendali.
+
 ## Dokumentasi Tampilan
 
 ### 1. DCSC Cyber Ops Console — Sabotase SCADA (PC & HP)
