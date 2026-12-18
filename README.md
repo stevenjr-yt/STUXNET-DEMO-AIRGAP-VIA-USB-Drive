@@ -174,6 +174,10 @@ Berkas siap pakai tersedia di folder [`release/`](release/):
   `WATCHER_AUTO_COLOK_WINDOWS.bat` memakai `dir /s /b` rekursif di setiap drive
   untuk mencari `stuxnet_demo.py` (prioritas folder yang juga punya `STUXNET.exe`),
   jadi folder boleh diganti nama, dipindah, atau bersarang sedalam apa pun — tetap ketemu.
+- **Runtime portable diutamakan**: `START_DEMO_WINDOWS.bat` selalu memakai
+  `python_runtime\python.exe` dari flashdisk (yang sudah bundling PIL/Pillow),
+  tidak ditimpa `python` sistem; cek Pillow tidak lagi memicu `pip install` yang
+  bisa menggantung — kalau PIL tidak ada, screenshot dinonaktifkan dan demo tetap jalan.
 - **Watcher = jalur START yang sama**: saat flashdisk terdeteksi,
   `WATCHER_AUTO_COLOK_WINDOWS.bat` memanggil `START_DEMO_WINDOWS.bat` di folder demo
   (logika ori: sesi langsung live + terminal kokpit SCADA). Setelah itu layar watcher

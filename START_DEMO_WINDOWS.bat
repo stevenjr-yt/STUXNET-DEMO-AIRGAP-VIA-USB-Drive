@@ -37,35 +37,30 @@ if not defined DEMO_DIR set "DEMO_DIR=%~dp0"
 cd /d "%DEMO_DIR%"
 if exist "%DEMO_DIR%stop.flag" del /q "%DEMO_DIR%stop.flag" >nul 2>&1
 
-:: 4. PILIH PYTHON RUNTIME (untuk cek dependency)
+:: 4. PILIH PYTHON RUNTIME (UTAMAKAN runtime portable di flashdisk, jangan ditimpa python sistem)
 set "PY_CMD="
 if exist "%DEMO_DIR%python_runtime\python.exe" set "PY_CMD=%DEMO_DIR%python_runtime\python.exe"
-python -c "import sys" >nul 2>&1
-if %errorlevel% equ 0 set "PY_CMD=python"
-if "%PY_CMD%"=="" set "PY_CMD=python"
+if not defined PY_CMD (
+    python -c "import sys" >nul 2>&1
+    if %errorlevel% equ 0 set "PY_CMD=python"
+)
+if not defined PY_CMD set "PY_CMD=python"
 
 :: 4b. HENTIKAN PROSES DEMO LAMA (inti + viewer + watchdog STUXNET.exe lokal)
 powershell -NoProfile -ExecutionPolicy Bypass -Command "Get-CimInstance Win32_Process | Where-Object { (($_.Name -in @('STUXNET.exe','STUXNET_CORE.exe','STUXNET_VIEW.exe')) -and ($_.ExecutablePath -like ($env:DEMO_DIR + '*'))) -or ($_.CommandLine -like '*stuxnet_guard.ps1*') } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }" >nul 2>&1
 timeout /t 1 /nobreak >nul
 
-:: 5. AUTO-INSTALL PIL/PILLOW (untuk screenshot desktop)
+:: 5. CEK PIL/PILLOW (runtime portable sudah bundling PIL; jangan auto-pip yang bikin nyangkut)
 echo.
 echo =======================================================================
 echo    [KELOMPOK 3] CHECKING DEPENDENCIES...
 echo =======================================================================
 "%PY_CMD%" -c "import PIL" >nul 2>&1
-if %errorlevel% neq 0 (
-    echo [!] PIL/Pillow tidak ditemukan. Installing...
-    "%PY_CMD%" -m pip install --upgrade pip >nul 2>&1
-    "%PY_CMD%" -m pip install Pillow --quiet
-    if %errorlevel% equ 0 (
-        echo [OK] Pillow berhasil diinstall!
-    ) else (
-        echo [!] Gagal install Pillow. Desktop screenshot mungkin tidak jalan.
-        echo [!] Demo tetap bisa jalan, hanya fitur screenshot yang disable.
-    )
+if %errorlevel% equ 0 (
+    echo [OK] PIL/Pillow sudah terinstall di runtime portable.
 ) else (
-    echo [OK] PIL/Pillow sudah terinstall.
+    echo [!] PIL/Pillow tidak ditemukan di runtime ini.
+    echo [!] Screenshot desktop dinonaktifkan, demo tetap jalan normal.
 )
 
 :: 6. JALANKAN APLIKASI STUXNET.exe (LOKAL) - SATU KONSEP DENGAN EXE
