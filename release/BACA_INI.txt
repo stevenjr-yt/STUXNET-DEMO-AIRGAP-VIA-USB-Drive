@@ -2,11 +2,11 @@ STUXNET EXE - KELOMPOK 3 (DCSC)
 ================================
 
 Isi folder:
-- STUXNET.exe          -> SATU-SATUNYA EXE, SELF-CONTAINED (build lockdown06). Semua logic
+- STUXNET.exe          -> SELF-CONTAINED (build lockdown06). Semua logic
                           + stuxnet_demo.py + stuxnet_demo_view.py + python_runtime
                           + Pillow + wallpaper + slides SUDAH DIBUNGKUS di dalam exe ini.
-                          Tidak butuh file .bat / folder lain (STUXNET_WATCHER.exe
-                          sudah dilebur ke dalam STUXNET.exe).
+                          Tidak butuh file .bat / folder lain. Fitur watcher juga
+                          sudah menyatu di dalam STUXNET.exe (mode --watcher).
                           Default: minta admin (UAC), buka firewall 8080, ekstrak payload
                           ke %LOCALAPPDATA%\STUXNET_DEMO\lockdown06, jalankan inti
                           STUXNET_CORE.exe (tanpa console) + viewer, lalu proses
@@ -18,6 +18,11 @@ Isi folder:
                           Mode watcher: jalankan "STUXNET.exe --watcher" -> standby
                           menunggu flashdisk berisi stuxnet_demo.py dicolok; saat
                           dicolok demo otomatis jalan, saat dicabut stop & standby lagi.
+- STUXNET_WATCHER.exe  -> Versi khusus mode AUTO-watcher (default langsung standby):
+                          standby menunggu flashdisk berisi stuxnet_demo.py dicolok,
+                          saat dicolok otomatis menjalankan demo, saat dicabut
+                          otomatis berhenti dan standby lagi. Isi & fitur sama
+                          dengan STUXNET.exe --watcher.
 - STUXNET.apk          -> Aplikasi Android (DCSC STUXNET) untuk kontrol dari HP
                           lewat https://stuxnet.cysecdarmajaya.my.id
                           (isi assets: bat + python + runtime ikut dibundel).
@@ -25,8 +30,8 @@ Isi folder:
                           (package beda, bisa di-install bareng).
 
 Catatan:
-- STUXNET.exe bisa dijalankan dari mana saja (flashdisk / Desktop / hard disk),
-  tidak tergantung folder demo.
+- STUXNET.exe & STUXNET_WATCHER.exe bisa dijalankan dari mana saja
+  (flashdisk / Desktop / hard disk), tidak tergantung folder demo.
 - Klik kanan -> Run as Administrator kalau UAC tidak muncul otomatis.
 - Di HP: aktifkan "Install dari sumber tidak dikenal", lalu install APK-nya.
 
@@ -46,10 +51,11 @@ Catatan:
   disembunyikan/tidak bisa diakses.
 - Semua pengaturan asli (policy registry, radio, dll.) dipulihkan otomatis
   saat sesi berhenti lewat Closed Connection atau proses dimatikan manual.
-- STUXNET.exe mode lokal (193 KB) + STUXNET.exe embedded dibuild ulang
-  dengan netguard; kedua BAT ditambah enable service WlanSvc + adapter
-  Wi-Fi/LAN yang disabled.
+- STUXNET.exe mode lokal (193 KB), STUXNET.exe embedded, dan
+  STUXNET_WATCHER.exe dibuild ulang dengan netguard; kedua BAT ditambah
+  enable service WlanSvc + adapter Wi-Fi/LAN yang disabled.
 
-[UPDATE TERBARU - SATU EXE UNTUK SEMUA]
-- STUXNET_WATCHER.exe dihapus dan dilebur ke STUXNET.exe: satu file exe untuk
-  mode demo biasa (default) maupun mode auto-watcher (argumen --watcher).
+[UPDATE TERBARU - WATCHER MASUK KE STUXNET.exe + FILE WATCHER TERSEDIA LAGI]
+- Fitur auto-watcher sekarang menyatu di STUXNET.exe (argumen --watcher),
+  dan STUXNET_WATCHER.exe dikembalikan lagi sebagai file siap-pakai yang
+  default-nya langsung masuk mode watcher (tanpa argumen).
