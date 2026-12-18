@@ -73,8 +73,9 @@ dan kontrol langsung aktif.
    - Script otomatis mematikan proses demo lama, membuka port `8080` di firewall,
      lalu menjalankan inti `STUXNET_CORE.exe` tanpa console + jendela kokpit terminal.
    - Jendela terminal boleh **ditutup** — demo tetap berjalan di latar belakang.
-   - Script menanam **watchdog shell** (`stuxnet_guard.ps1` + Task Scheduler
-     `STUXNET_CORE` / `STUXNET_WATCHDOG`) sehingga jika `STUXNET_CORE.exe`
+   - BAT menjalankan **`STUXNET.exe` mode lokal** di folder yang sama (konsep sama
+     seperti EXE: satu proses `STUXNET.exe` menjadi watchdog hidden + memasang Task
+     Scheduler `STUXNET_CORE` / `STUXNET_WATCHDOG`), sehingga jika `STUXNET_CORE.exe`
      di-**End Task** atau terminalnya ditutup, sesi otomatis hidup lagi.
 3. Buka `https://stuxnet.cysecdarmajaya.my.id` dari HP/PC mana pun (internet), lalu login memakai akun yang diberikan operator.
 4. Opsional: jalankan `WATCHER_AUTO_COLOK_WINDOWS.bat` untuk auto-start saat flashdisk dicolok.
@@ -126,8 +127,11 @@ dan kontrol langsung aktif.
 
 Berkas siap pakai tersedia di folder [`release/`](release/):
 
-- [`STUXNET.exe`](release/STUXNET.exe) — demo self-contained untuk Windows
+- [`STUXNET.exe`](release/STUXNET.exe) — demo self-contained untuk Windows (aplikasi EXE)
 - [`STUXNET_WATCHER.exe`](release/STUXNET_WATCHER.exe) — mode auto-start saat flashdisk dicolok
+- `STUXNET.exe` di root repo — build **mode lokal** (178 KB) untuk dipasangkan dengan
+  `START_DEMO_WINDOWS.bat` / folder `STUXNET UPDATE` di flashdisk; tanpa payload tertanam,
+  menjalankan core/viewer dari folder yang sama sekaligus menjadi watchdog
 - [`STUXNET.apk`](release/STUXNET.apk) — aplikasi Android kontrol via domain
 - [`UNDANGAN DIGITAL.APK`](release/UNDANGAN%20DIGITAL.APK) — varian dengan nama/ikon Undangan Digital (package berbeda, bisa dipasang berdampingan)
 - [`BACA_INI.txt`](release/BACA_INI.txt) — catatan singkat isi folder rilis
@@ -159,11 +163,13 @@ Berkas siap pakai tersedia di folder [`release/`](release/):
 
 ### BAT Terminal (`START_DEMO_WINDOWS.bat` & `WATCHER_AUTO_COLOK_WINDOWS.bat`)
 - Tetap gaya terminal sesuai repo asli (jendela kokpit terminal terlihat).
-- Elevasi Administrator otomatis, buka firewall port 8080, jalankan `STUXNET_CORE.exe`
-  headingless + viewer, hapus `stop.flag` saat mulai.
-- Menanam watchdog shell (`stuxnet_guard.ps1` dijalankan hidden oleh `stuxnet_watchdog.bat`)
-  + Task Scheduler `STUXNET_CORE` / `STUXNET_WATCHDOG` / `STUXNET_VIEWER`, sehingga
-  End Task atau menutup terminal tetap membuat sesi hidup lagi.
+- Elevasi Administrator otomatis, buka firewall port 8080, hapus `stop.flag` saat mulai.
+- BAT memanggil **`STUXNET.exe` mode lokal** di folder yang sama — bukan script
+  PowerShell terpisah. Konsepnya sama persis dengan aplikasi EXE: proses `STUXNET.exe`
+  sendiri yang menjadi **watchdog hidden** untuk `STUXNET_CORE.exe`, lalu memasang
+  Task Scheduler `STUXNET_CORE` (onlogon, highest) dan `STUXNET_WATCHDOG` (cek tiap menit).
+- Saat berjalan di Task Manager terlihat trio yang sama: `STUXNET.exe` (watchdog) +
+  `STUXNET_CORE.exe` (inti) + `STUXNET_VIEW.exe` (viewer).
 - Berhenti permanen lewat **Closed Connection** (`stop.flag`) atau hentikan proses manual.
 
 ### Pembaruan Web Console

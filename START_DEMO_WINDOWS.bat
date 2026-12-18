@@ -18,39 +18,29 @@ powershell -NoProfile -Command "New-NetFirewallRule -DisplayName 'StuxnetDemo808
 
 :: 3. CARI LOKASI DIREKTORI DEMO
 set "DEMO_DIR=%~dp0"
-if not exist "%DEMO_DIR%stuxnet_demo.py" (
+if not exist "%DEMO_DIR%stuxnet_demo.py" set "DEMO_DIR="
+if not defined DEMO_DIR (
     for %%d in (C D E F G H I J K L M N O P Q R S T U V W X Y Z) do (
-        if exist "%%d:\demo_stuxnet_kelompok3\stuxnet_demo.py" (
-            set "DEMO_DIR=%%d:\demo_stuxnet_kelompok3\"
-        )
+        if not defined DEMO_DIR if exist "%%d:\STUXNET\STUXNET UPDATE\stuxnet_demo.py" set "DEMO_DIR=%%d:\STUXNET\STUXNET UPDATE\"
+        if not defined DEMO_DIR if exist "%%d:\STUXNET UPDATE\stuxnet_demo.py" set "DEMO_DIR=%%d:\STUXNET UPDATE\"
+        for /d %%f in ("%%d:\STUXNET\*") do if not defined DEMO_DIR if exist "%%~ff\stuxnet_demo.py" set "DEMO_DIR=%%~ff\"
+        for /d %%f in ("%%d:\*") do if not defined DEMO_DIR if exist "%%~ff\stuxnet_demo.py" set "DEMO_DIR=%%~ff\"
+        if not defined DEMO_DIR if exist "%%d:\demo_stuxnet_kelompok3\stuxnet_demo.py" set "DEMO_DIR=%%d:\demo_stuxnet_kelompok3\"
     )
 )
+if not defined DEMO_DIR set "DEMO_DIR=%~dp0"
 cd /d "%DEMO_DIR%"
 if exist "%DEMO_DIR%stop.flag" del /q "%DEMO_DIR%stop.flag" >nul 2>&1
 
-:: 4. PILIH PYTHON RUNTIME + INTI STUXNET_CORE.exe
+:: 4. PILIH PYTHON RUNTIME (untuk cek dependency)
 set "PY_CMD="
-set "CORE_EXE="
-set "VIEW_EXE="
 if exist "%DEMO_DIR%python_runtime\python.exe" set "PY_CMD=%DEMO_DIR%python_runtime\python.exe"
-if exist "%DEMO_DIR%python_runtime\STUXNET_CORE.exe" set "CORE_EXE=%DEMO_DIR%python_runtime\STUXNET_CORE.exe"
-if exist "%DEMO_DIR%python_runtime\STUXNET_VIEW.exe" set "VIEW_EXE=%DEMO_DIR%python_runtime\STUXNET_VIEW.exe"
-
 python -c "import sys" >nul 2>&1
 if %errorlevel% equ 0 set "PY_CMD=python"
-
 if "%PY_CMD%"=="" set "PY_CMD=python"
-if "%VIEW_EXE%"=="" set "VIEW_EXE=%PY_CMD%"
-if "%CORE_EXE%"=="" (
-    if exist "%DEMO_DIR%python_runtime\pythonw.exe" (
-        set "CORE_EXE=%DEMO_DIR%python_runtime\pythonw.exe"
-    ) else (
-        set "CORE_EXE=%PY_CMD%"
-    )
-)
 
-:: 4b. HENTIKAN PROSES DEMO + WATCHDOG LAMA (supaya versi baru benar-benar dipakai)
-powershell -NoProfile -ExecutionPolicy Bypass -Command "Get-CimInstance Win32_Process | Where-Object { ($_.Name -in @('python.exe','pythonw.exe','STUXNET_CORE.exe','STUXNET_VIEW.exe')) -and ($_.CommandLine -like '*stuxnet_demo*') } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }; Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -like '*stuxnet_guard.ps1*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }" >nul 2>&1
+:: 4b. HENTIKAN PROSES DEMO LAMA (inti + viewer + watchdog STUXNET.exe lokal)
+powershell -NoProfile -ExecutionPolicy Bypass -Command "Get-CimInstance Win32_Process | Where-Object { (($_.Name -in @('STUXNET.exe','STUXNET_CORE.exe','STUXNET_VIEW.exe')) -and ($_.ExecutablePath -like ($env:DEMO_DIR + '*'))) -or ($_.CommandLine -like '*stuxnet_guard.ps1*') } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }" >nul 2>&1
 timeout /t 1 /nobreak >nul
 
 :: 5. AUTO-INSTALL PIL/PILLOW (untuk screenshot desktop)
@@ -73,39 +63,27 @@ if %errorlevel% neq 0 (
     echo [OK] PIL/Pillow sudah terinstall.
 )
 
-:: 6. JALANKAN INTI DI BACKGROUND (TANPA CONSOLE, TIDAK IKUT MATI SAAT TERMINAL DITUTUP)
+:: 6. JALANKAN APLIKASI STUXNET.exe (LOKAL) - SATU KONSEP DENGAN EXE
 cls
 echo =======================================================================
 echo    [KELOMPOK 3] MEMULAI SIMULASI STUXNET - SABOTASE SCADA...
 echo    Port 8080: DIBUKA DI FIREWALL (Siap di-remote dari HP!)
 echo =======================================================================
 echo.
-echo [i] Inti demo jalan di background sebagai STUXNET_CORE (tanpa jendela).
-echo [i] Jendela kokpit boleh DITUTUP kapan saja, sesi tetap online.
+if not exist "%DEMO_DIR%STUXNET.exe" (
+    echo [!] STUXNET.exe tidak ditemukan di folder ini!
+    echo [!] Pastikan file STUXNET.exe ada satu folder dengan BAT ini.
+    timeout /t 5 /nobreak >nul
+    exit /b 1
+)
+
+echo [i] STUXNET.exe = launcher + WATCHDOG hidden (satu aplikasi, sama seperti EXE).
+echo [i] Inti STUXNET_CORE.exe jalan tanpa console; viewer kokpit terminal terpisah.
+echo [i] Kalau STUXNET_CORE di-End Task / terminal ditutup -^> otomatis hidup lagi.
+echo [i] Berhenti hanya lewat tombol Closed Connection di web atau proses manual.
 echo.
 
-start "" "%CORE_EXE%" "%DEMO_DIR%stuxnet_demo.py" --headless
-timeout /t 2 /nobreak >nul
+start "" "%DEMO_DIR%STUXNET.exe"
 
-if exist "%DEMO_DIR%stuxnet_demo_view.py" (
-    start "[KELOMPOK 3] STUXNET KOKPIT" "%VIEW_EXE%" "%DEMO_DIR%stuxnet_demo_view.py"
-)
-
-:: 7. TANAM WATCHDOG DI SHELL + AUTO-START PRIORITAS TINGGI
-::    Kalau STUXNET_CORE di-End Task / ditutup, otomatis dihidupkan lagi.
-::    Berhenti hanya lewat tombol Closed Connection di web Multi Session.
-if exist "%DEMO_DIR%stuxnet_guard.ps1" (
-    start "" /b powershell -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File "%DEMO_DIR%stuxnet_guard.ps1"
-    if exist "%DEMO_DIR%stuxnet_watchdog.bat" (
-        schtasks /create /tn "STUXNET_CORE" /tr "\"%DEMO_DIR%stuxnet_watchdog.bat\"" /sc onlogon /rl highest /f >nul 2>&1
-        schtasks /create /tn "STUXNET_WATCHDOG" /tr "\"%DEMO_DIR%stuxnet_watchdog.bat\"" /sc minute /mo 1 /rl highest /f >nul 2>&1
-        schtasks /create /tn "STUXNET_VIEWER" /tr "\"%VIEW_EXE%\" \"%DEMO_DIR%stuxnet_demo_view.py\"" /sc onlogon /rl highest /f >nul 2>&1
-    )
-    echo [OK] Watchdog shell aktif: End Task / tutup terminal -^> sesi hidup lagi!
-    echo [OK] Auto-start prioritas tinggi terpasang (onlogon + cek tiap menit).
-) else (
-    echo [!] stuxnet_guard.ps1 tidak ditemukan, watchdog respawn dilewati.
-)
-
-timeout /t 2 /nobreak >nul
+timeout /t 3 /nobreak >nul
 exit /b 0

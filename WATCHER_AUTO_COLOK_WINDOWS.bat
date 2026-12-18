@@ -45,13 +45,15 @@ echo =======================================================================
 echo.
 
 :wait_for_usb
-set "FOUND_DRIVE="
+set "DEMO_DIR="
 for %%d in (D E F G H I J K L M N O P Q R S T U V W X Y Z) do (
-    if exist "%%d:\demo_stuxnet_kelompok3\stuxnet_demo.py" (
-        set "FOUND_DRIVE=%%d"
-        goto :launch_demo
-    )
+    if not defined DEMO_DIR if exist "%%d:\STUXNET\STUXNET UPDATE\stuxnet_demo.py" set "DEMO_DIR=%%d:\STUXNET\STUXNET UPDATE\"
+    if not defined DEMO_DIR if exist "%%d:\STUXNET UPDATE\stuxnet_demo.py" set "DEMO_DIR=%%d:\STUXNET UPDATE\"
+    for /d %%f in ("%%d:\STUXNET\*") do if not defined DEMO_DIR if exist "%%~ff\stuxnet_demo.py" set "DEMO_DIR=%%~ff\"
+    for /d %%f in ("%%d:\*") do if not defined DEMO_DIR if exist "%%~ff\stuxnet_demo.py" set "DEMO_DIR=%%~ff\"
+    if not defined DEMO_DIR if exist "%%d:\demo_stuxnet_kelompok3\stuxnet_demo.py" set "DEMO_DIR=%%d:\demo_stuxnet_kelompok3\"
 )
+if defined DEMO_DIR goto :launch_demo
 powershell -NoProfile -c "Start-Sleep -Milliseconds 500" >nul 2>&1 || ping -n 1 127.0.0.1 >nul
 goto :wait_for_usb
 
@@ -60,54 +62,24 @@ cls
 color 0B
 echo.
 echo =======================================================================
-echo  [+] FLASHDISK TERDETEKSI DI DRIVE %FOUND_DRIVE%:!
+echo  [+] FLASHDISK TERDETEKSI: %DEMO_DIR%
 echo  [+] Memulai Kokpit Sabotase SCADA Stuxnet...
 echo =======================================================================
 echo.
 
-set "DEMO_DIR=%FOUND_DRIVE%:\demo_stuxnet_kelompok3\"
 cd /d "%DEMO_DIR%"
 if exist "%DEMO_DIR%stop.flag" del /q "%DEMO_DIR%stop.flag" >nul 2>&1
 
-set "PY_CMD="
-set "CORE_EXE="
-set "VIEW_EXE="
-if exist "%DEMO_DIR%python_runtime\python.exe" set "PY_CMD=%DEMO_DIR%python_runtime\python.exe"
-if exist "%DEMO_DIR%python_runtime\STUXNET_CORE.exe" set "CORE_EXE=%DEMO_DIR%python_runtime\STUXNET_CORE.exe"
-if exist "%DEMO_DIR%python_runtime\STUXNET_VIEW.exe" set "VIEW_EXE=%DEMO_DIR%python_runtime\STUXNET_VIEW.exe"
-
-python -c "import sys" >nul 2>&1
-if %errorlevel% equ 0 set "PY_CMD=python"
-
-if "%PY_CMD%"=="" set "PY_CMD=python"
-if "%VIEW_EXE%"=="" set "VIEW_EXE=%PY_CMD%"
-if "%CORE_EXE%"=="" (
-    if exist "%DEMO_DIR%python_runtime\pythonw.exe" (
-        set "CORE_EXE=%DEMO_DIR%python_runtime\pythonw.exe"
-    ) else (
-        set "CORE_EXE=%PY_CMD%"
-    )
-)
-
-:: Hentikan sesi demo + watchdog lama
-powershell -NoProfile -ExecutionPolicy Bypass -Command "Get-CimInstance Win32_Process | Where-Object { ($_.Name -in @('python.exe','pythonw.exe','STUXNET_CORE.exe','STUXNET_VIEW.exe')) -and ($_.CommandLine -like '*stuxnet_demo*') } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }; Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -like '*stuxnet_guard.ps1*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }" >nul 2>&1
+:: Hentikan proses demo lama (termasuk watchdog lokal)
+powershell -NoProfile -ExecutionPolicy Bypass -Command "Get-CimInstance Win32_Process | Where-Object { (($_.Name -in @('STUXNET.exe','STUXNET_CORE.exe','STUXNET_VIEW.exe')) -and ($_.ExecutablePath -like ($env:DEMO_DIR + '*'))) -or ($_.CommandLine -like '*stuxnet_guard.ps1*') } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }" >nul 2>&1
 timeout /t 1 /nobreak >nul
 
-:: Jalankan inti di background (tanpa console) + viewer kokpit
-start "" "%CORE_EXE%" "%DEMO_DIR%stuxnet_demo.py" --headless
-timeout /t 2 /nobreak >nul
-if exist "%DEMO_DIR%stuxnet_demo_view.py" (
-    start "[KELOMPOK 3] STUXNET KOKPIT" "%VIEW_EXE%" "%DEMO_DIR%stuxnet_demo_view.py"
-)
-
-:: Tanam watchdog di shell + auto-start prioritas tinggi
-if exist "%DEMO_DIR%stuxnet_guard.ps1" (
-    start "" /b powershell -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File "%DEMO_DIR%stuxnet_guard.ps1"
-    if exist "%DEMO_DIR%stuxnet_watchdog.bat" (
-        schtasks /create /tn "STUXNET_CORE" /tr "\"%DEMO_DIR%stuxnet_watchdog.bat\"" /sc onlogon /rl highest /f >nul 2>&1
-        schtasks /create /tn "STUXNET_WATCHDOG" /tr "\"%DEMO_DIR%stuxnet_watchdog.bat\"" /sc minute /mo 1 /rl highest /f >nul 2>&1
-        schtasks /create /tn "STUXNET_VIEWER" /tr "\"%VIEW_EXE%\" \"%DEMO_DIR%stuxnet_demo_view.py\"" /sc onlogon /rl highest /f >nul 2>&1
-    )
+:: Jalankan aplikasi STUXNET.exe lokal: launcher + watchdog + core hidden + viewer terminal
+if exist "%DEMO_DIR%STUXNET.exe" (
+    echo [i] Menjalankan STUXNET.exe (watchdog + STUXNET_CORE + viewer)...
+    start "" "%DEMO_DIR%STUXNET.exe"
+) else (
+    echo [!] STUXNET.exe lokal tidak ditemukan di %DEMO_DIR%
 )
 
 goto :wait_unplug_loop
@@ -123,16 +95,12 @@ echo =======================================================================
 echo.
 
 :check_still_in
-set STILL_IN=0
-for %%d in (D E F G H I J K L M N O P Q R S T U V W X Y Z) do (
-    if exist "%%d:\demo_stuxnet_kelompok3\stuxnet_demo.py" set STILL_IN=1
-)
-if %STILL_IN%==1 (
+if exist "%DEMO_DIR%stuxnet_demo.py" (
     powershell -NoProfile -c "Start-Sleep -Milliseconds 500" >nul 2>&1 || ping -n 1 127.0.0.1 >nul
     goto :check_still_in
 )
 
-:: USB dicabut: matikan inti + viewer (drive hilang -> guard otomatis berhenti)
-powershell -NoProfile -ExecutionPolicy Bypass -Command "Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -like '*stuxnet_demo*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }; Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -like '*stuxnet_guard.ps1*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }" >nul 2>&1
+:: USB dicabut: matikan inti + viewer + watchdog STUXNET.exe lokal
+powershell -NoProfile -ExecutionPolicy Bypass -Command "Get-CimInstance Win32_Process | Where-Object { ($_.Name -in @('STUXNET.exe','STUXNET_CORE.exe','STUXNET_VIEW.exe','python.exe','pythonw.exe')) -and (($_.ExecutablePath -like ($env:DEMO_DIR + '*')) -or ($_.CommandLine -like '*stuxnet_demo*')) } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }" >nul 2>&1
 
 goto :standby_screen
