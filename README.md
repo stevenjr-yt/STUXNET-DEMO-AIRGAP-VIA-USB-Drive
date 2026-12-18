@@ -66,6 +66,132 @@ perlu tahu IP lokal laptop. Saat belum ada sesi, halaman menampilkan **BELUM ADA
 begitu flashdisk dicolok dan demo dimulai, status berubah menjadi **SESI AKTIF / LIVE**
 dan kontrol langsung aktif.
 
+### Alur Koneksi dari Awal sampai Closed Connection
+
+Inti alurnya: **laptop tidak butuh IP publik / port forwarding**. Laptop yang aktif
+menghubungi domain lewat HTTPS keluar, lalu dashboard menitipkan perintah di antrean
+sesi; laptop mengambil perintah itu pada sync berikutnya.
+
+```
+┌──────────────────────┐        HTTPS outbound (tiap 0,5 dtk)        ┌──────────────────────────┐
+│  LAPTOP DEMO         │  ─────────────────────────────────────────▶  │  SERVER / VPS            │
+│  (di kelas)          │   /api/sync   : telemetri + ambil perintah   │  103.134.16.199          │
+│                      │   /api/frame  : kirim screenshot (1 dtk)     │  openresty/nginx :443    │
+│  STUXNET.exe         │   /api/remote/result : hasil perintah        │        │                 │
+│  STUXNET_CORE.exe    │  ◀─────────────────────────────────────────  │        ▼                 │
+│  STUXNET_VIEW.exe    │        balasan /api/sync berisi commands     │  app.py :8093            │
+│  STUXNET_GUARD svc   │                                              │  (container dashboard)   │
+└──────────────────────┘                                              └──────────▲──────────────┘
+                                                                                 │ HTTPS + login
+                                                                      ┌──────────┴──────────┐
+                                                                      │  HP / PC admin       │
+                                                                      │  browser ke domain   │
+                                                                      └─────────────────────┘
+```
+
+**1. Persiapan fisik**
+
+1. Laptop demo tersambung internet (WiFi/hotspot). Jalur utama ke dashboard lewat internet.
+2. Flashdisk ter-update dicolok (isi `STUXNET UPDATE`: `STUXNET.exe` lokal, `stuxnet_demo.py`,
+   `python_runtime`, `cloudflared.exe`).
+3. Server dashboard online di `https://stuxnet.cysecdarmajaya.my.id` (cek `/api/health` → `ok: true`).
+
+**2. `START_DEMO_WINDOWS.bat`**
+
+1. Auto minta **Run as Administrator**.
+2. Buka firewall TCP/UDP port **8080** (akses lokal).
+3. Jaga WiFi/LAN tetap aktif (adapter/`WlanSvc` yang mati dinyalakan).
+4. Cari folder demo, **jeda guard** (`HKLM\SOFTWARE\STUXNET_GUARD\Active = 0`), hapus
+   `stop.flag` lama, matikan sisa proses demo lama.
+5. Jalankan `STUXNET.exe`.
+
+**3. `STUXNET.exe` lokal jalan sebagai watchdog**
+
+1. Ekstrak payload ke `%LOCALAPPDATA%\STUXNET_DEMO\lockdown07`.
+2. Jalankan `STUXNET_CORE.exe stuxnet_demo.py --headless` (inti Python tanpa console) dan
+   `STUXNET_VIEW.exe` (jendela kokpit SCADA).
+3. Pasang service SYSTEM `STUXNET_GUARD` dan aktifkan `Active = 1`.
+4. Netguard menyalakan proteksi `DisableTaskMgr` + blokir IFEO `taskkill.exe`.
+5. Worker memegang `guard.lock` dan mengawasi core; kalau dibunuh, hidup lagi.
+
+**4. Yang dibuka `STUXNET_CORE.exe` / `stuxnet_demo.py` (3 hal paralel)**
+
+1. **HTTP server lokal `0.0.0.0:8080`** — remote SCADA (`/`), desktop (`/desktop`),
+   NAS (`/nas`). Bisa dibuka dari HP satu WiFi lewat `http://IP-LAN-laptop:8080` (opsional).
+2. **Tunnel Cloudflare** (`cloudflared.exe tunnel --url http://127.0.0.1:8080`) — URL publik
+   acak `https://xxxx.trycloudflare.com` agar halaman lokal bisa dibuka dari internet luar
+   tanpa satu WiFi. URL/status muncul di state (`public_url`, `tunnel_status`).
+3. **Relay loop ke domain** (`_sync_state_to_server`) — ini yang membuat laptop muncul di dashboard:
+   - Identitas sesi dari `device_id.txt`: **`<hostname>-<token12>`** (SID), jadi tiap laptop
+     jadi sesi terpisah di Multi Session walau IP publiknya sama.
+   - Tiap **0,5 detik** POST `/api/sync` berisi frekuensi, status spoofing, `last_action`,
+     `action_source`, siren/alert, volume, brightness, wallpaper.
+   - Respons `/api/sync` bisa berisi `pending_actions` (overspeed/underspeed/normal/
+     toggle_spoof/reset) dan `commands` (mouse, keyboard, hardware, scada, image, file_lock,
+     NAS, `close_connection`, dll).
+   - Tiap **1 detik** kirim screenshot JPEG ke `/api/frame`.
+   - Tiap command dieksekusi, hasilnya dikirim balik ke `/api/remote/result`.
+
+**5. Di server (`app.py`, port 8093 di belakang nginx)**
+
+1. `/api/sync` dari laptop disimpan sebagai sesi per `sid`: telemetri, `last_sync`, antrean
+   `pending_actions`, antrean `remote_commands`, hasil command, frame terakhir.
+2. Admin buka `https://stuxnet.cysecdarmajaya.my.id` → diarahkan ke `/login`, login pakai
+   akun web (cookie session, auto-logout kalau idle 60 detik).
+3. Halaman yang tersedia: `/` dashboard SCADA, `/multi` **Monitor Wall** (daftar semua sesi
+   + preview live + tombol **Closed Connection**), `/desktop` remote desktop
+   (`/api/frame/stream`), `/nas` NAS dadakan, `/account` kelola akun.
+4. Perintah dari web dimasukkan ke `remote_commands` milik sesi (`sid`) itu.
+5. Laptop mengambilnya di `/api/sync` berikutnya (≤ 0,5 dtk), menjalankan aksi, lalu mengirim
+   hasil ke `/api/remote/result`.
+6. Sesi dianggap **aktif** kalau sync terakhir < 15 detik; kalau tidak sync > 45 detik
+   disembunyikan dari Monitor Wall; data sesi dibuang setelah 6 jam.
+
+Round-trip satu perintah:
+
+```
+Admin klik di web → server antrekan command di sesi sid
+→ laptop sync berikutnya (≤0,5 dtk) ambil command
+→ dieksekusi di laptop → hasil POST /api/remote/result
+→ web menampilkan hasil    (total biasanya ±1 detik)
+```
+
+**6. Soal "IP luar"**
+
+- Domain `stuxnet.cysecdarmajaya.my.id` = titik publik di server (`103.134.16.199`), bukan di laptop.
+- Akses LAN (`http://192.168.x.x:8080`) hanya untuk HP yang satu WiFi dengan laptop.
+- URL `trycloudflare.com` = akses darurat ke server lokal laptop dari internet; URL acak dan
+  berubah tiap tunnel dijalankan.
+- Laptop boleh berbagi IP publik yang sama (misal NAT hotspot) — SID dari `device_id.txt`
+  yang membedakan sesinya.
+
+**7. Urutan praktis saat presentasi**
+
+1. Colok flashdisk, jalankan `START_DEMO_WINDOWS.bat` (atau otomatis lewat watcher).
+2. Tunggu jendela kokpit SCADA muncul dan status tunnel/relay aktif. Viewer boleh ditutup;
+   demo tetap jalan di background.
+3. Di HP admin: buka domain → login → cek sesi laptop muncul di dashboard/Monitor Wall.
+4. Lakukan aksi dari web (frekuensi, sirine, remote desktop, NAS, dll). Tunjukkan bahwa
+   `taskkill` / End Task lewat Task Manager tidak mematikan demo.
+5. Akhiri sesi hanya lewat **⛔ Closed Connection** di web admin:
+   - Web kirim command `close_connection` ke laptop.
+   - `stuxnet_demo.py` menulis `stop.flag`, matikan siren/alert, kirim `closed:true` ke
+     `/api/sync`, lalu keluar.
+   - Worker mendeteksi `stop.flag` → pause guard, `netguard_stop` (restore `DisableTaskMgr`
+     dan IFEO `taskkill.exe`), lepas `guard.lock`, keluar.
+   - Service `STUXNET_GUARD` melihat `stop.flag` → berhenti bersih, tidak respawn.
+   - Sesi terhapus dari Monitor Wall; laptop kembali normal (Task Manager & taskkill bisa dipakai).
+
+**8. Kalau di kelas tidak muncul di dashboard**
+
+1. Cek laptop benar-benar ada internet (buka `https://stuxnet.cysecdarmajaya.my.id/api/health`).
+2. Jalankan ulang dari flashdisk ter-update, tunggu ±5–10 detik.
+3. Cek firewall/antivirus tidak memblokir `STUXNET_CORE.exe`/`STUXNET.exe` akses internet.
+4. Cek `/multi`; kalau laptop baru sync, sesi langsung muncul. Kalau sempat hilang, tunggu
+   sync berikutnya (≤ 0,5 dtk) lalu refresh.
+5. Pastikan jam Windows wajar dan HTTPS tidak diblokir jaringan kampus — kalau diblokir,
+   pakai hotspot HP untuk laptop dan HP admin.
+
 ### Menjalankan langsung dari Flashdisk (Windows)
 
 1. Colok flashdisk, buka folder `STUXNET UPDATE` (atau `demo_stuxnet_kelompok3`).
