@@ -79,10 +79,13 @@ Catatan:
   (diarahkan ke STUXNET.exe --blocked). Pengaturan asli disimpan dan
   dipulihkan otomatis saat sesi berhenti lewat Closed Connection.
 - Service SYSTEM "STUXNET_GUARD" (file hidden STUXNET_GUARD.exe di folder
-  payload) memantau lock worker; kalau STUXNET.exe / STUXNET_CORE.exe /
-  viewer dibunuh (End Task, taskkill, Stop-Process), worker + inti hidup lagi
-  dalam hitungan detik. Service diberi recovery restart + DACL yang menolak
-  stop/delete dari akun pengguna biasa maupun Task Manager/taskkill.
+  payload) memantau lock worker; kalau STUXNET.exe / STUXNET_CORE.exe
+  dibunuh (End Task, taskkill, Stop-Process), worker + inti hidup lagi
+  dalam hitungan detik. Viewer tetap boleh ditutup kapan saja: jendela
+  kembali ke shell dan demo tetap hidup di background (viewer tidak dipaksa
+  muncul lagi kecuali inti memang dihidupkan ulang). Service diberi recovery
+  restart + DACL yang menolak stop/delete dari akun pengguna biasa maupun
+  Task Manager/taskkill.
 - Satu-satunya cara menghentikan sesi: tombol Closed Connection di dashboard
   web (login admin) yang menulis stop.flag; semua guard berhenti dan setting
   Task Manager/taskkill dipulihkan. Tidak ada tombol stop darurat lokal.
