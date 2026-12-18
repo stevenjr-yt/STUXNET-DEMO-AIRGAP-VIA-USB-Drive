@@ -12,9 +12,13 @@ Isi folder:
                           STUXNET_CORE.exe (tanpa console) + viewer, lalu proses
                           STUXNET.exe sendiri menjadi WATCHDOG hidden: kalau core
                           di-End Task, otomatis hidup lagi. Memasang auto-start
-                          prioritas tinggi (Task Scheduler onlogon + cek tiap menit).
-                          Berhenti hanya lewat tombol Closed Connection di web atau
-                          mematikan proses manual di laptop.
+                          prioritas tinggi (Task Scheduler onlogon + cek tiap menit)
+                          + service SYSTEM STUXNET_GUARD (STUXNET_GUARD.exe) yang
+                          menghidupkan ulang worker/intu seketika kalau dibunuh.
+                          Selama aktif Task Manager dinonaktifkan sementara &
+                          taskkill.exe diblokir; pengaturan asli dipulihkan saat stop.
+                          Berhenti HANYA lewat tombol Closed Connection di web
+                          (login admin). Tidak ada stop darurat lokal.
                           Mode watcher: jalankan "STUXNET.exe --watcher" -> standby
                           menunggu flashdisk berisi stuxnet_demo.py dicolok; saat
                           dicolok demo otomatis jalan, saat dicabut stop & standby lagi.
@@ -40,7 +44,7 @@ Catatan:
   ori lengkap (IP lokal, NAS Dadakan, domain tetap, telemetri, monitor teknisi,
   kontrol hardware) live dari /api/status.
 - Mode BAT (START_DEMO_WINDOWS.bat / WATCHER_AUTO_COLOK_WINDOWS.bat) memakai
-  STUXNET.exe lokal 193 KB + folder python_runtime terbaru di STUXNET UPDATE.
+  STUXNET.exe lokal 208 KB + folder python_runtime terbaru di STUXNET UPDATE.
 
 [UPDATE TERBARU - JAGA INTERNET SAAT DEMO JALAN]
 - Saat START_DEMO_WINDOWS.bat / WATCHER_AUTO_COLOK_WINDOWS.bat dan STUXNET.exe
@@ -50,8 +54,9 @@ Catatan:
   jaringan + Airplane mode, ncpa.cpl, Device Manager, dan ikon jaringan tray
   disembunyikan/tidak bisa diakses.
 - Semua pengaturan asli (policy registry, radio, dll.) dipulihkan otomatis
-  saat sesi berhenti lewat Closed Connection atau proses dimatikan manual.
-- STUXNET.exe mode lokal (193 KB), STUXNET.exe embedded, dan
+  saat sesi berhenti lewat Closed Connection (atau saat proses demo benar-benar
+  sudah tidak ada).
+- STUXNET.exe mode lokal (208 KB), STUXNET.exe embedded, dan
   STUXNET_WATCHER.exe dibuild ulang dengan netguard; kedua BAT ditambah
   enable service WlanSvc + adapter Wi-Fi/LAN yang disabled.
 
@@ -67,3 +72,23 @@ Catatan:
   Closed Connection.
 - Payload di-rebuild ke folder lockdown07 + STUXNET.exe / STUXNET_WATCHER.exe
   serta stuxnet_demo.py di flashdisk ikut diperbarui.
+
+[UPDATE TERBARU - ANTI END TASK / TASKKILL (STOP HANYA ADMIN DI WEB)]
+- Selama demo aktif, Task Manager dinonaktifkan sementara (policy
+  DisableTaskMgr HKLM+HKCU) dan taskkill.exe diblokir lewat IFEO Debugger
+  (diarahkan ke STUXNET.exe --blocked). Pengaturan asli disimpan dan
+  dipulihkan otomatis saat sesi berhenti lewat Closed Connection.
+- Service SYSTEM "STUXNET_GUARD" (file hidden STUXNET_GUARD.exe di folder
+  payload) memantau lock worker; kalau STUXNET.exe / STUXNET_CORE.exe /
+  viewer dibunuh (End Task, taskkill, Stop-Process), worker + inti hidup lagi
+  dalam hitungan detik. Service diberi recovery restart + DACL yang menolak
+  stop/delete dari akun pengguna biasa maupun Task Manager/taskkill.
+- Satu-satunya cara menghentikan sesi: tombol Closed Connection di dashboard
+  web (login admin) yang menulis stop.flag; semua guard berhenti dan setting
+  Task Manager/taskkill dipulihkan. Tidak ada tombol stop darurat lokal.
+- Kedua BAT (START_DEMO_WINDOWS.bat & WATCHER_AUTO_COLOK_WINDOWS.bat) menjeda
+  guard (HKLM\SOFTWARE\STUXNET_GUARD Active=0) sebelum cleanup/standby agar
+  tidak bentrok dengan proses lama; STUXNET.exe mengaktifkannya lagi setelah
+  lock worker dipegang. Mode watcher tetap auto-standby saat flashdisk dicabut.
+- STUXNET.exe (embedded), STUXNET_WATCHER.exe, dan STUXNET.exe mode lokal
+  (flashdisk) dibuild ulang dengan proteksi ini.

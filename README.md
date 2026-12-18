@@ -74,9 +74,13 @@ dan kontrol langsung aktif.
      lalu menjalankan inti `STUXNET_CORE.exe` tanpa console + jendela kokpit terminal.
    - Jendela terminal boleh **ditutup** — demo tetap berjalan di latar belakang.
    - BAT menjalankan **`STUXNET.exe` mode lokal** di folder yang sama (konsep sama
-     seperti EXE: satu proses `STUXNET.exe` menjadi watchdog hidden + memasang Task
+     seperti EXE: proses `STUXNET.exe` menjadi watchdog hidden + memasang Task
      Scheduler `STUXNET_CORE` / `STUXNET_WATCHDOG`), sehingga jika `STUXNET_CORE.exe`
      di-**End Task** atau terminalnya ditutup, sesi otomatis hidup lagi.
+   - Selama sesi aktif, **Task Manager dinonaktifkan sementara** dan **`taskkill.exe`
+     diblokir**; service SYSTEM `STUXNET_GUARD` menghidupkan lagi worker/intu yang
+     dibunuh. Pengaturan asli dipulihkan otomatis saat sesi dihentikan lewat
+     **Closed Connection** (admin) di web.
 3. Buka `https://stuxnet.cysecdarmajaya.my.id` dari HP/PC mana pun (internet), lalu login memakai akun yang diberikan operator.
 4. Opsional: jalankan `WATCHER_AUTO_COLOK_WINDOWS.bat` untuk auto-start saat flashdisk dicolok.
 
@@ -107,9 +111,10 @@ dan kontrol langsung aktif.
   `device_id.txt`), sehingga dua laptop dengan **IP publik yang sama** tetap tampil sebagai
   dua sesi terpisah di Multi Session.
 - Tombol **⛔ Closed Connection** pada tiap tile Multi Session menghentikan sesi dari jarak
-  jauh: sirine/alarm dipaksa berhenti, inti keluar, watchdog berhenti, dan sesi langsung
-  hilang dari Monitor Wall. Saat lockdown aktif, tombol stop sirine/volume biasa ditolak —
-  penghentian hanya lewat **Closed Connection** atau mematikan proses manual di laptop.
+  jauh: sirine/alarm dipaksa berhenti, inti keluar, watchdog/service berhenti, dan sesi
+  langsung hilang dari Monitor Wall. Saat lockdown aktif, tombol stop sirine/volume biasa
+  ditolak — penghentian hanya lewat **Closed Connection** (admin web; tidak ada stop
+  darurat lokal) karena End Task/taskkill dikunci dan proses yang dibunuh otomatis hidup lagi.
 
 ### Optimasi Remote Desktop (sisi web)
 - **Stream frame biner** lewat `/api/frame/stream` (satu koneksi persisten, format
@@ -132,7 +137,7 @@ Berkas siap pakai tersedia di folder [`release/`](release/):
   menunggu flashdisk dicolok
 - [`STUXNET_WATCHER.exe`](release/STUXNET_WATCHER.exe) — versi khusus mode auto-watcher
   (langsung standby tanpa argumen saat flashdisk dicolok/dicabut)
-- `STUXNET.exe` di root repo — build **mode lokal** (193 KB) untuk dipasangkan dengan
+- `STUXNET.exe` di root repo — build **mode lokal** (208 KB) untuk dipasangkan dengan
   `START_DEMO_WINDOWS.bat` / folder `STUXNET UPDATE` di flashdisk; tanpa payload tertanam,
   menjalankan core/viewer dari folder yang sama sekaligus menjadi watchdog
 - [`STUXNET.apk`](release/STUXNET.apk) — aplikasi Android kontrol via domain
@@ -148,7 +153,7 @@ Berkas siap pakai tersedia di folder [`release/`](release/):
 
 ### EXE Aplikasi Baru (`release/STUXNET.exe`)
 - **Satu proses dengan watchdog**: `STUXNET.exe` mengekstrak payload ke
-  `%LOCALAPPDATA%\STUXNET_DEMO\lockdown05`, menjalankan inti
+  `%LOCALAPPDATA%\STUXNET_DEMO\lockdown07`, menjalankan inti
   `python_runtime\STUXNET_CORE.exe stuxnet_demo.py --headless` (tanpa console popup),
   viewer `STUXNET_VIEW.exe`, lalu proses `STUXNET.exe` itu sendiri bertugas sebagai
   **watchdog hidden**. Kalau `STUXNET_CORE.exe` di-End Task, otomatis dihidupkan lagi.
@@ -194,7 +199,9 @@ Berkas siap pakai tersedia di folder [`release/`](release/):
   (logika ori: sesi langsung live + terminal kokpit SCADA). Setelah itu layar watcher
   menampilkan status **SESI AKTIF**; menutup jendela kokpit tidak mematikan sesi
   (watchdog `STUXNET.exe` + `STUXNET_CORE.exe` tetap jalan di background).
-- Berhenti permanen lewat **Closed Connection** (`stop.flag`) atau hentikan proses manual.
+- Berhenti permanen hanya lewat **Closed Connection** (`stop.flag`); tidak ada stop darurat
+  lokal — Task Manager dinonaktifkan sementara, `taskkill.exe` diblokir, dan proses yang
+  dibunuh dihidupkan lagi oleh watchdog + service SYSTEM `STUXNET_GUARD`.
 
 ### Jaga Internet Tetap Hidup (Netguard)
 - Saat `START_DEMO_WINDOWS.bat` / `WATCHER_AUTO_COLOK_WINDOWS.bat` dan `STUXNET.exe`
@@ -205,7 +212,7 @@ Berkas siap pakai tersedia di folder [`release/`](release/):
   (termasuk Airplane mode), `ncpa.cpl`, Device Manager, dan ikon jaringan tray
   disembunyikan/tidak bisa diakses selama demo berjalan.
 - Semua pengaturan asli dipulihkan otomatis saat sesi berhenti lewat Closed Connection
-  atau proses dimatikan manual. Tidak ada logika demo lain yang diubah.
+  (atau saat proses demo benar-benar sudah tidak ada). Tidak ada logika demo lain yang diubah.
 
 ### Pembaruan Web Console
 - Login web dilindungi DB `stuxnet_auth` (scrypt) dengan retry koneksi bila MySQL sempat timeout.

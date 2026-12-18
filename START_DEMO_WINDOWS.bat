@@ -38,6 +38,8 @@ if not defined DEMO_DIR (
 )
 if not defined DEMO_DIR set "DEMO_DIR=%~dp0"
 cd /d "%DEMO_DIR%"
+:: 3b. JEDA GUARD SERVICE SAAT GANTI SESI (agar tidak menghidupkan proses lama)
+reg add "HKLM\SOFTWARE\STUXNET_GUARD" /v Active /t REG_DWORD /d 0 /f >nul 2>&1
 if exist "%DEMO_DIR%stop.flag" del /q "%DEMO_DIR%stop.flag" >nul 2>&1
 
 :: 4. PILIH PYTHON RUNTIME (UTAMAKAN runtime portable di flashdisk, jangan ditimpa python sistem)
@@ -84,7 +86,8 @@ if not exist "%DEMO_DIR%STUXNET.exe" (
 echo [i] STUXNET.exe = launcher + WATCHDOG hidden (satu aplikasi, sama seperti EXE).
 echo [i] Inti STUXNET_CORE.exe jalan tanpa console; viewer kokpit terminal terpisah.
 echo [i] Kalau STUXNET_CORE di-End Task / terminal ditutup -^> otomatis hidup lagi.
-echo [i] Berhenti hanya lewat tombol Closed Connection di web atau proses manual.
+echo [i] Task Manager ^& taskkill dikunci; proses yang dibunuh otomatis hidup lagi.
+echo [i] Berhenti hanya lewat tombol Closed Connection di web (admin).
 echo.
 
 start "" "%DEMO_DIR%STUXNET.exe"

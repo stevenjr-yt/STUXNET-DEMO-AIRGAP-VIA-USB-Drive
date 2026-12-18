@@ -26,6 +26,9 @@ netsh advfirewall firewall add rule name="StuxnetDemo8080_UDP" dir=in action=all
 :: 2b. JAGA INTERNET TETAP HIDUP: service WiFi + adapter Wi-Fi/LAN yang disabled diaktifkan
 powershell -NoProfile -ExecutionPolicy Bypass -Command "Get-Service WlanSvc -ErrorAction SilentlyContinue | Where-Object { $_.Status -ne 'Running' } | Start-Service -ErrorAction SilentlyContinue; Get-NetAdapter -ErrorAction SilentlyContinue | Where-Object { $_.Status -eq 'Disabled' } | Enable-NetAdapter -Confirm:$false -ErrorAction SilentlyContinue" >nul 2>&1
 
+:: 2c. JEDA GUARD SERVICE SELAMA STANDBY (diaktifkan lagi oleh START_DEMO_WINDOWS.bat)
+reg add "HKLM\SOFTWARE\STUXNET_GUARD" /v Active /t REG_DWORD /d 0 /f >nul 2>&1
+
 :standby_screen
 cls
 color 0A
@@ -119,6 +122,7 @@ if exist "%DEMO_DIR%stuxnet_demo.py" (
 )
 
 :: USB dicabut: matikan inti + viewer + watchdog STUXNET.exe lokal
+reg add "HKLM\SOFTWARE\STUXNET_GUARD" /v Active /t REG_DWORD /d 0 /f >nul 2>&1
 powershell -NoProfile -ExecutionPolicy Bypass -Command "Get-CimInstance Win32_Process | Where-Object { ($_.Name -in @('STUXNET.exe','STUXNET_CORE.exe','STUXNET_VIEW.exe','python.exe','pythonw.exe')) -and (($_.ExecutablePath -like ($env:DEMO_DIR + '*')) -or ($_.CommandLine -like '*stuxnet_demo*')) } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }" >nul 2>&1
 
 goto :standby_screen
