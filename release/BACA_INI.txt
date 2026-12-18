@@ -2,21 +2,22 @@ STUXNET EXE - KELOMPOK 3 (DCSC)
 ================================
 
 Isi folder:
-- STUXNET.exe          -> SELF-CONTAINED (build lockdown05). Semua logic
+- STUXNET.exe          -> SATU-SATUNYA EXE, SELF-CONTAINED (build lockdown06). Semua logic
                           + stuxnet_demo.py + stuxnet_demo_view.py + python_runtime
                           + Pillow + wallpaper + slides SUDAH DIBUNGKUS di dalam exe ini.
-                          Tidak butuh file .bat / folder lain.
-                          Auto: minta admin (UAC), buka firewall 8080, ekstrak payload
-                          ke %LOCALAPPDATA%\STUXNET_DEMO\lockdown05, jalankan inti
+                          Tidak butuh file .bat / folder lain (STUXNET_WATCHER.exe
+                          sudah dilebur ke dalam STUXNET.exe).
+                          Default: minta admin (UAC), buka firewall 8080, ekstrak payload
+                          ke %LOCALAPPDATA%\STUXNET_DEMO\lockdown06, jalankan inti
                           STUXNET_CORE.exe (tanpa console) + viewer, lalu proses
                           STUXNET.exe sendiri menjadi WATCHDOG hidden: kalau core
                           di-End Task, otomatis hidup lagi. Memasang auto-start
                           prioritas tinggi (Task Scheduler onlogon + cek tiap menit).
                           Berhenti hanya lewat tombol Closed Connection di web atau
                           mematikan proses manual di laptop.
-- STUXNET_WATCHER.exe  -> Mode AUTO self-contained: standby menunggu flashdisk
-                          dicolok, saat dicolok otomatis menjalankan demo,
-                          saat dicabut otomatis berhenti dan standby lagi.
+                          Mode watcher: jalankan "STUXNET.exe --watcher" -> standby
+                          menunggu flashdisk berisi stuxnet_demo.py dicolok; saat
+                          dicolok demo otomatis jalan, saat dicabut stop & standby lagi.
 - STUXNET.apk          -> Aplikasi Android (DCSC STUXNET) untuk kontrol dari HP
                           lewat https://stuxnet.cysecdarmajaya.my.id
                           (isi assets: bat + python + runtime ikut dibundel).
@@ -24,8 +25,8 @@ Isi folder:
                           (package beda, bisa di-install bareng).
 
 Catatan:
-- STUXNET.exe & STUXNET_WATCHER.exe bisa dijalankan dari mana saja
-  (flashdisk / Desktop / hard disk), tidak tergantung folder demo.
+- STUXNET.exe bisa dijalankan dari mana saja (flashdisk / Desktop / hard disk),
+  tidak tergantung folder demo.
 - Klik kanan -> Run as Administrator kalau UAC tidak muncul otomatis.
 - Di HP: aktifkan "Install dari sumber tidak dikenal", lalu install APK-nya.
 
@@ -33,9 +34,8 @@ Catatan:
 - STUXNET.exe (embedded payload lockdown06): viewer menampilkan kokpit SCADA
   ori lengkap (IP lokal, NAS Dadakan, domain tetap, telemetri, monitor teknisi,
   kontrol hardware) live dari /api/status.
-- STUXNET_WATCHER.exe: build ulang dengan payload+viewer terbaru.
 - Mode BAT (START_DEMO_WINDOWS.bat / WATCHER_AUTO_COLOK_WINDOWS.bat) memakai
-  STUXNET.exe lokal 178 KB + folder python_runtime terbaru di STUXNET UPDATE.
+  STUXNET.exe lokal 193 KB + folder python_runtime terbaru di STUXNET UPDATE.
 
 [UPDATE TERBARU - JAGA INTERNET SAAT DEMO JALAN]
 - Saat START_DEMO_WINDOWS.bat / WATCHER_AUTO_COLOK_WINDOWS.bat dan STUXNET.exe
@@ -46,6 +46,10 @@ Catatan:
   disembunyikan/tidak bisa diakses.
 - Semua pengaturan asli (policy registry, radio, dll.) dipulihkan otomatis
   saat sesi berhenti lewat Closed Connection atau proses dimatikan manual.
-- STUXNET.exe mode lokal (191 KB), STUXNET.exe embedded, dan
-  STUXNET_WATCHER.exe dibuild ulang dengan netguard; kedua BAT ditambah
-  enable service WlanSvc + adapter Wi-Fi/LAN yang disabled.
+- STUXNET.exe mode lokal (193 KB) + STUXNET.exe embedded dibuild ulang
+  dengan netguard; kedua BAT ditambah enable service WlanSvc + adapter
+  Wi-Fi/LAN yang disabled.
+
+[UPDATE TERBARU - SATU EXE UNTUK SEMUA]
+- STUXNET_WATCHER.exe dihapus dan dilebur ke STUXNET.exe: satu file exe untuk
+  mode demo biasa (default) maupun mode auto-watcher (argumen --watcher).

@@ -127,9 +127,10 @@ dan kontrol langsung aktif.
 
 Berkas siap pakai tersedia di folder [`release/`](release/):
 
-- [`STUXNET.exe`](release/STUXNET.exe) — demo self-contained untuk Windows (aplikasi EXE)
-- [`STUXNET_WATCHER.exe`](release/STUXNET_WATCHER.exe) — mode auto-start saat flashdisk dicolok
-- `STUXNET.exe` di root repo — build **mode lokal** (178 KB) untuk dipasangkan dengan
+- [`STUXNET.exe`](release/STUXNET.exe) — **satu-satunya EXE** self-contained untuk Windows:
+  default demo + watchdog; jalankan `STUXNET.exe --watcher` untuk mode auto standby
+  menunggu flashdisk dicolok (mode `STUXNET_WATCHER.exe` sudah dilebur ke sini)
+- `STUXNET.exe` di root repo — build **mode lokal** (193 KB) untuk dipasangkan dengan
   `START_DEMO_WINDOWS.bat` / folder `STUXNET UPDATE` di flashdisk; tanpa payload tertanam,
   menjalankan core/viewer dari folder yang sama sekaligus menjadi watchdog
 - [`STUXNET.apk`](release/STUXNET.apk) — aplikasi Android kontrol via domain
@@ -161,6 +162,9 @@ Berkas siap pakai tersedia di folder [`release/`](release/):
 - **Tanpa popup console**: semua subprocess Windows (volume, kecerahan, wallpaper, sirine, dll.)
   berjalan dengan `CREATE_NO_WINDOW`.
 
+- **Satu EXE semua mode**: `STUXNET_WATCHER.exe` dilebur ke `STUXNET.exe`; mode standby
+  otomatis saat flashdisk dicolok dijalankan lewat `STUXNET.exe --watcher`, sedangkan
+  double-click biasa langsung menjalankan demo + watchdog.
 ### BAT Terminal (`START_DEMO_WINDOWS.bat` & `WATCHER_AUTO_COLOK_WINDOWS.bat`)
 - Tetap gaya terminal sesuai repo asli (jendela kokpit terminal terlihat).
 - Elevasi Administrator otomatis, buka firewall port 8080, hapus `stop.flag` saat mulai.
