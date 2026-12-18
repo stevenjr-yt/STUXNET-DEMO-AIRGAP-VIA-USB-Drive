@@ -19,14 +19,19 @@ powershell -NoProfile -Command "New-NetFirewallRule -DisplayName 'StuxnetDemo808
 :: 3. CARI LOKASI DIREKTORI DEMO
 set "DEMO_DIR=%~dp0"
 if not exist "%DEMO_DIR%stuxnet_demo.py" set "DEMO_DIR="
+:: Scan SEMUA folder di semua drive (kedalaman berapa pun) cari stuxnet_demo.py.
+:: Prioritas: folder yang juga punya STUXNET.exe (versi update/lokal).
 if not defined DEMO_DIR (
+    set "FALLBACK_DIR="
     for %%d in (C D E F G H I J K L M N O P Q R S T U V W X Y Z) do (
-        if not defined DEMO_DIR if exist "%%d:\STUXNET\STUXNET UPDATE\stuxnet_demo.py" set "DEMO_DIR=%%d:\STUXNET\STUXNET UPDATE\"
-        if not defined DEMO_DIR if exist "%%d:\STUXNET UPDATE\stuxnet_demo.py" set "DEMO_DIR=%%d:\STUXNET UPDATE\"
-        for /d %%f in ("%%d:\STUXNET\*") do if not defined DEMO_DIR if exist "%%~ff\stuxnet_demo.py" set "DEMO_DIR=%%~ff\"
-        for /d %%f in ("%%d:\*") do if not defined DEMO_DIR if exist "%%~ff\stuxnet_demo.py" set "DEMO_DIR=%%~ff\"
-        if not defined DEMO_DIR if exist "%%d:\demo_stuxnet_kelompok3\stuxnet_demo.py" set "DEMO_DIR=%%d:\demo_stuxnet_kelompok3\"
+        if exist "%%d:\" (
+            for /f "delims=" %%F in ('dir /s /b /a-d "%%d:\stuxnet_demo.py" 2^>nul') do (
+                if not defined DEMO_DIR if exist "%%~dpFSTUXNET.exe" set "DEMO_DIR=%%~dpF"
+                if not defined FALLBACK_DIR set "FALLBACK_DIR=%%~dpF"
+            )
+        )
     )
+    if not defined DEMO_DIR if defined FALLBACK_DIR set "DEMO_DIR=%FALLBACK_DIR%"
 )
 if not defined DEMO_DIR set "DEMO_DIR=%~dp0"
 cd /d "%DEMO_DIR%"

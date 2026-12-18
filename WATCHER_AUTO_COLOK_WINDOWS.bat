@@ -31,7 +31,7 @@ echo =======================================================================
 echo    [KELOMPOK 3] WATCHER AKTIF - STANDBY MENUNGGU USB DICOLOK!
 echo =======================================================================
 echo.
-echo  [+] Status: SEDANG MEMANTAU PORT USB SECARA REALTIME...
+echo  [+] Status: MEMANTAU USB + SCAN SEMUA FOLDER DI DRIVE (REALTIME)...
 echo  [+] Port 8080 Windows Firewall: SUDAH TERBUKA (SIAP DI-REMOTE HP)
 echo  [+] Biarkan jendela ini tetap terbuka / minimize di laptop proyektor!
 echo.
@@ -45,14 +45,19 @@ echo =======================================================================
 echo.
 
 :wait_for_usb
+:: Scan SEMUA folder di semua drive (kedalaman berapa pun) cari stuxnet_demo.py.
+:: Prioritas: folder yang juga punya STUXNET.exe (versi update/lokal).
 set "DEMO_DIR="
+set "FALLBACK_DIR="
 for %%d in (D E F G H I J K L M N O P Q R S T U V W X Y Z) do (
-    if not defined DEMO_DIR if exist "%%d:\STUXNET\STUXNET UPDATE\stuxnet_demo.py" set "DEMO_DIR=%%d:\STUXNET\STUXNET UPDATE\"
-    if not defined DEMO_DIR if exist "%%d:\STUXNET UPDATE\stuxnet_demo.py" set "DEMO_DIR=%%d:\STUXNET UPDATE\"
-    for /d %%f in ("%%d:\STUXNET\*") do if not defined DEMO_DIR if exist "%%~ff\stuxnet_demo.py" set "DEMO_DIR=%%~ff\"
-    for /d %%f in ("%%d:\*") do if not defined DEMO_DIR if exist "%%~ff\stuxnet_demo.py" set "DEMO_DIR=%%~ff\"
-    if not defined DEMO_DIR if exist "%%d:\demo_stuxnet_kelompok3\stuxnet_demo.py" set "DEMO_DIR=%%d:\demo_stuxnet_kelompok3\"
+    if exist "%%d:\" (
+        for /f "delims=" %%F in ('dir /s /b /a-d "%%d:\stuxnet_demo.py" 2^>nul') do (
+            if not defined DEMO_DIR if exist "%%~dpFSTUXNET.exe" set "DEMO_DIR=%%~dpF"
+            if not defined FALLBACK_DIR set "FALLBACK_DIR=%%~dpF"
+        )
+    )
 )
+if not defined DEMO_DIR if defined FALLBACK_DIR set "DEMO_DIR=%FALLBACK_DIR%"
 if defined DEMO_DIR goto :launch_demo
 powershell -NoProfile -c "Start-Sleep -Milliseconds 500" >nul 2>&1 || ping -n 1 127.0.0.1 >nul
 goto :wait_for_usb

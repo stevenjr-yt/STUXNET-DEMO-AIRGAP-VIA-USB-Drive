@@ -170,6 +170,10 @@ Berkas siap pakai tersedia di folder [`release/`](release/):
   Task Scheduler `STUXNET_CORE` (onlogon, highest) dan `STUXNET_WATCHDOG` (cek tiap menit).
 - Saat berjalan di Task Manager terlihat trio yang sama: `STUXNET.exe` (watchdog) +
   `STUXNET_CORE.exe` (inti) + `STUXNET_VIEW.exe` (viewer).
+- **Auto-scan semua folder**: baik `START_DEMO_WINDOWS.bat` maupun
+  `WATCHER_AUTO_COLOK_WINDOWS.bat` memakai `dir /s /b` rekursif di setiap drive
+  untuk mencari `stuxnet_demo.py` (prioritas folder yang juga punya `STUXNET.exe`),
+  jadi folder boleh diganti nama, dipindah, atau bersarang sedalam apa pun — tetap ketemu.
 - Berhenti permanen lewat **Closed Connection** (`stop.flag`) atau hentikan proses manual.
 
 ### Pembaruan Web Console
