@@ -802,6 +802,13 @@ class Handler(BaseHTTPRequestHandler):
     def _error(self, status, message):
         self._json({"ok": False, "error": message}, status)
 
+    def _redirect(self, location, status=302):
+        self.send_response(status)
+        self.send_header("Location", location)
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("Content-Length", "0")
+        self.end_headers()
+
     def _serve_waiting_page(self):
         """Serve the waiting page when no active session"""
         self._send(200, WAITING_PAGE, "text/html; charset=utf-8", {"Cache-Control": "no-cache"})
@@ -1096,6 +1103,23 @@ class Handler(BaseHTTPRequestHandler):
                 self.end_headers()
                 return
 
+        if path in ("/account", "/akun"):
+            cookie_user = auth_guard.verify_session_cookie(self.headers.get("Cookie", ""))
+            account = auth_guard.get_user(cookie_user) if cookie_user else None
+            if not account:
+                return self._error(503, "Data akun tidak dapat dimuat. Coba lagi.")
+            notice = ""
+            ok_code = (params.get("ok") or [""])[0]
+            if ok_code == "password":
+                notice = "Password berhasil diganti."
+            elif ok_code == "user":
+                added = (params.get("uname") or [""])[0]
+                notice = "User baru berhasil ditambahkan." + (f" Username: {added}" if added else "")
+            error_msg = (params.get("err") or [""])[0]
+            users = auth_guard.list_users()
+            page = auth_guard.render_account_html(account, users, notice=notice, error=error_msg)
+            return self._send(200, page, "text/html; charset=utf-8", {"Cache-Control": "no-store"})
+
         # Protected pages - require active session
         PROTECTED_PATHS = []
         if path in PROTECTED_PATHS:
@@ -1208,7 +1232,9 @@ class Handler(BaseHTTPRequestHandler):
             username = (form.get("username") or [""])[0].strip()
             password = (form.get("password") or [""])[0]
             if auth_guard.verify_credentials(username, password):
-                tok = auth_guard.create_session_token(username)
+                account = auth_guard.get_user(username)
+                canonical = account["username"] if account else username
+                tok = auth_guard.create_session_token(canonical)
                 self.send_response(302)
                 self.send_header("Set-Cookie", f"{auth_guard.COOKIE_NAME}={tok}; HttpOnly; SameSite=Lax; Path=/; Max-Age={auth_guard.SESSION_TTL}")
                 self.send_header("Location", "/")
@@ -1216,6 +1242,51 @@ class Handler(BaseHTTPRequestHandler):
                 self.end_headers()
                 return
             return self._send(401, auth_guard.render_login_html("Username atau password salah."), "text/html; charset=utf-8", {"Cache-Control": "no-store"})
+
+        if path in ("/account/password", "/account/users"):
+            session_user = auth_guard.verify_session_cookie(self.headers.get("Cookie", ""))
+            if not session_user:
+                self._redirect("/login")
+                return
+            try:
+                length = int(self.headers.get("Content-Length") or 0)
+            except (TypeError, ValueError):
+                length = 0
+            if length <= 0 or length > 16384:
+                self._redirect("/account?err=" + urllib.parse.quote("Data formulir tidak valid."), 303)
+                return
+            raw = self.rfile.read(length).decode("utf-8", errors="replace")
+            form = urllib.parse.parse_qs(raw, keep_blank_values=True)
+
+            def _field(name):
+                return (form.get(name) or [""])[0]
+
+            if path == "/account/password":
+                current_pw = _field("current_password")
+                new_pw = _field("new_password")
+                confirm_pw = _field("confirm_password")
+                if new_pw != confirm_pw:
+                    self._redirect("/account?err=" + urllib.parse.quote("Konfirmasi password baru tidak cocok."), 303)
+                    return
+                ok, err = auth_guard.change_password(session_user, current_pw, new_pw)
+                if ok:
+                    self._redirect("/account?ok=password", 303)
+                else:
+                    self._redirect("/account?err=" + urllib.parse.quote(err or "Gagal mengganti password."), 303)
+                return
+
+            new_username = _field("username").strip()
+            new_pw = _field("password")
+            confirm_pw = _field("confirm_password")
+            if new_pw != confirm_pw:
+                self._redirect("/account?err=" + urllib.parse.quote("Konfirmasi password tidak cocok."), 303)
+                return
+            ok, err = auth_guard.create_user(new_username, new_pw)
+            if ok:
+                self._redirect("/account?ok=user&uname=" + urllib.parse.quote(new_username), 303)
+            else:
+                self._redirect("/account?err=" + urllib.parse.quote(err or "Gagal menambah user."), 303)
+            return
 
         if path == "/api/action":
             act, sid_body = self._parse_action_from_body()

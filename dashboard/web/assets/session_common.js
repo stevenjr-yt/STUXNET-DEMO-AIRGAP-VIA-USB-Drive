@@ -71,6 +71,17 @@
     (root || document).querySelectorAll('a[href]').forEach(setLinkSid);
   }
 
+  function ensureAccountTab() {
+    const nav = document.querySelector('.top-nav');
+    if (!nav || document.getElementById('tab-account')) return;
+    const a = document.createElement('a');
+    a.id = 'tab-account';
+    a.href = '/account';
+    a.className = 'tab-btn tab-inactive';
+    a.textContent = '🔐 Akun';
+    nav.appendChild(a);
+  }
+
   function ensureLogoutButton() {
     const nav = document.querySelector('.top-nav');
     if (!nav || document.getElementById('btn-logout')) return;
@@ -163,6 +174,7 @@
   function boot() {
     updateLinks();
     ensureMultiTab();
+    ensureAccountTab();
     ensureLogoutButton();
     refreshSessions();
   }

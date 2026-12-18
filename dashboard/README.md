@@ -7,7 +7,8 @@ NAS dadakan, Monitor Wall, sirine/alert lockdown, dan relay perintah ke laptop t
 ## Isi Folder
 
 - `app.py` — HTTP server utama (port `8093` di belakang nginx reverse proxy).
-  - Halaman: `/`, `/login`, `/multi`, `/desktop`, `/nas`
+  - Halaman: `/`, `/login`, `/multi`, `/desktop`, `/nas`, `/account` (ganti password
+    sendiri + tambah user + daftar user)
   - API klien: `/api/sync`, `/api/frame`, `/api/frame/stream`, `/api/remote/result`
   - API web: `/api/sessions`, `/api/session`, `/api/status`, `/api/remote/command`,
     `/api/action`, `/api/telemetry`, `/api/health`, `/api/session?hb=1`
@@ -16,11 +17,13 @@ NAS dadakan, Monitor Wall, sirine/alert lockdown, dan relay perintah ke laptop t
   - Closed Connection: command `close_connection` + `/api/sync {closed:true}` langsung
     menghapus sesi dari Monitor Wall.
 - `auth_guard.py` — Login web (DB `stuxnet_auth`, password hash scrypt), session cookie
-  HMAC-SHA256, idle auto-logout 60 detik, heartbeat activity, proteksi anti-rightclick/F12.
+  HMAC-SHA256, idle auto-logout 60 detik, heartbeat activity, proteksi anti-rightclick/F12,
+  manajemen akun (ganti password sendiri & tambah user) lewat halaman `/account`
+  yang wajib login (bukan endpoint `/api/*` terbuka).
 - `web/` — Frontend HTML/CSS/JS:
   - `index.html` (Dashboard SCADA), `desktop.html` (Remote Desktop stream),
     `nas.html` (NAS Dadakan), `multi.html` (Monitor Wall + tombol Closed Connection),
-    `assets/session_common.js` (Logout + idle auto-logout + header).
+    `assets/session_common.js` (Logout + tab Akun + idle auto-logout + header).
 - `vendor/pymysql` — library PyMySQL yang dibundel (tanpa install pip).
 - `.env.example` — contoh konfigurasi environment (salin jadi `.env` lalu isi).
 - `schema.sql` — contoh skema tabel user login.
@@ -55,4 +58,6 @@ Endpoint `/api/*` sengaja bebas auth agar klien laptop bisa sync; halaman web di
 
 - File `.env` asli **tidak** disertakan di repo (rahasia DB & `SESSION_SECRET`).
 - Password user disimpan sebagai hash `scrypt` di tabel `users` database `stuxnet_auth`.
+- Ganti password & tambah user dilakukan lewat form web `/account` yang diproteksi
+  session login; tidak ada endpoint `/api/*` baru yang membuka operasi akun tanpa auth.
 - Aplikasi ini dibuat untuk simulasi edukasi di lingkungan terkendali.
