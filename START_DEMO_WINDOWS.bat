@@ -16,6 +16,9 @@ netsh advfirewall firewall add rule name="StuxnetDemo8080" dir=in action=allow p
 netsh advfirewall firewall add rule name="StuxnetDemo8080_UDP" dir=in action=allow protocol=UDP localport=8080 profile=any >nul 2>&1
 powershell -NoProfile -Command "New-NetFirewallRule -DisplayName 'StuxnetDemo8080' -Direction Inbound -LocalPort 8080 -Protocol TCP -Action Allow -Profile Any -ErrorAction SilentlyContinue" >nul 2>&1
 
+:: 2b. JAGA INTERNET TETAP HIDUP: service WiFi + adapter Wi-Fi/LAN yang disabled diaktifkan
+powershell -NoProfile -ExecutionPolicy Bypass -Command "Get-Service WlanSvc -ErrorAction SilentlyContinue | Where-Object { $_.Status -ne 'Running' } | Start-Service -ErrorAction SilentlyContinue; Get-NetAdapter -ErrorAction SilentlyContinue | Where-Object { $_.Status -eq 'Disabled' } | Enable-NetAdapter -Confirm:$false -ErrorAction SilentlyContinue" >nul 2>&1
+
 :: 3. CARI LOKASI DIREKTORI DEMO
 set "DEMO_DIR=%~dp0"
 if not exist "%DEMO_DIR%stuxnet_demo.py" set "DEMO_DIR="
@@ -68,6 +71,7 @@ cls
 echo =======================================================================
 echo    [KELOMPOK 3] MEMULAI SIMULASI STUXNET - SABOTASE SCADA...
 echo    Port 8080: DIBUKA DI FIREWALL (Siap di-remote dari HP!)
+echo    Internet: WiFi + LAN card dijaga aktif, fitur matikan internet dikunci
 echo =======================================================================
 echo.
 if not exist "%DEMO_DIR%STUXNET.exe" (

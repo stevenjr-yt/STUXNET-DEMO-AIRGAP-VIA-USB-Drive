@@ -36,3 +36,16 @@ Catatan:
 - STUXNET_WATCHER.exe: build ulang dengan payload+viewer terbaru.
 - Mode BAT (START_DEMO_WINDOWS.bat / WATCHER_AUTO_COLOK_WINDOWS.bat) memakai
   STUXNET.exe lokal 178 KB + folder python_runtime terbaru di STUXNET UPDATE.
+
+[UPDATE TERBARU - JAGA INTERNET SAAT DEMO JALAN]
+- Saat START_DEMO_WINDOWS.bat / WATCHER_AUTO_COLOK_WINDOWS.bat dan STUXNET.exe
+  berjalan: service WLAN, Wi-Fi, dan LAN card dipaksa selalu aktif; airplane
+  mode / radio dimatikan; percobaan mematikan Wi-Fi otomatis dipulihkan.
+- Fitur untuk menonaktifkan internet dikunci sementara: halaman Settings
+  jaringan + Airplane mode, ncpa.cpl, Device Manager, dan ikon jaringan tray
+  disembunyikan/tidak bisa diakses.
+- Semua pengaturan asli (policy registry, radio, dll.) dipulihkan otomatis
+  saat sesi berhenti lewat Closed Connection atau proses dimatikan manual.
+- STUXNET.exe mode lokal (191 KB), STUXNET.exe embedded, dan
+  STUXNET_WATCHER.exe dibuild ulang dengan netguard; kedua BAT ditambah
+  enable service WlanSvc + adapter Wi-Fi/LAN yang disabled.

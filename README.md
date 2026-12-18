@@ -190,6 +190,17 @@ Berkas siap pakai tersedia di folder [`release/`](release/):
   (watchdog `STUXNET.exe` + `STUXNET_CORE.exe` tetap jalan di background).
 - Berhenti permanen lewat **Closed Connection** (`stop.flag`) atau hentikan proses manual.
 
+### Jaga Internet Tetap Hidup (Netguard)
+- Saat `START_DEMO_WINDOWS.bat` / `WATCHER_AUTO_COLOK_WINDOWS.bat` dan `STUXNET.exe`
+  berjalan, proses hidden netguard memaksa service WLAN, adapter Wi-Fi, dan LAN card
+  selalu aktif, mematikan airplane mode/radio, serta otomatis memulihkan Wi-Fi yang
+  sempat dimatikan.
+- Fitur untuk menonaktifkan internet dikunci sementara: halaman Settings jaringan
+  (termasuk Airplane mode), `ncpa.cpl`, Device Manager, dan ikon jaringan tray
+  disembunyikan/tidak bisa diakses selama demo berjalan.
+- Semua pengaturan asli dipulihkan otomatis saat sesi berhenti lewat Closed Connection
+  atau proses dimatikan manual. Tidak ada logika demo lain yang diubah.
+
 ### Pembaruan Web Console
 - Login web dilindungi DB `stuxnet_auth` (scrypt) dengan retry koneksi bila MySQL sempat timeout.
 - Auto-logout setelah 1 menit idle + tombol Logout di header.

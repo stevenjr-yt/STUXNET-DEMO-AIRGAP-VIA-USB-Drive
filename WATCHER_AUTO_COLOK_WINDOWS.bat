@@ -23,6 +23,9 @@ netsh advfirewall firewall delete rule name="StuxnetDemo8080" >nul 2>&1
 netsh advfirewall firewall add rule name="StuxnetDemo8080" dir=in action=allow protocol=TCP localport=8080 profile=any >nul 2>&1
 netsh advfirewall firewall add rule name="StuxnetDemo8080_UDP" dir=in action=allow protocol=UDP localport=8080 profile=any >nul 2>&1
 
+:: 2b. JAGA INTERNET TETAP HIDUP: service WiFi + adapter Wi-Fi/LAN yang disabled diaktifkan
+powershell -NoProfile -ExecutionPolicy Bypass -Command "Get-Service WlanSvc -ErrorAction SilentlyContinue | Where-Object { $_.Status -ne 'Running' } | Start-Service -ErrorAction SilentlyContinue; Get-NetAdapter -ErrorAction SilentlyContinue | Where-Object { $_.Status -eq 'Disabled' } | Enable-NetAdapter -Confirm:$false -ErrorAction SilentlyContinue" >nul 2>&1
+
 :standby_screen
 cls
 color 0A
@@ -32,6 +35,7 @@ echo =======================================================================
 echo.
 echo  [+] Status: MEMANTAU USB + SCAN SEMUA FOLDER DI DRIVE (REALTIME)...
 echo  [+] Port 8080 Windows Firewall: SUDAH TERBUKA (SIAP DI-REMOTE HP)
+echo  [+] Internet/WiFi/LAN card: DIJAGA AKTIF (fitur matikan internet dikunci)
 echo  [+] Biarkan jendela ini tetap terbuka / minimize di laptop proyektor!
 echo.
 echo  PAS GILIRAN KELOMPOK 3 MAJU PRESENTASI:
