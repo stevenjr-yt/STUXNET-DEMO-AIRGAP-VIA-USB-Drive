@@ -178,6 +178,11 @@ Berkas siap pakai tersedia di folder [`release/`](release/):
   `python_runtime\python.exe` dari flashdisk (yang sudah bundling PIL/Pillow),
   tidak ditimpa `python` sistem; cek Pillow tidak lagi memicu `pip install` yang
   bisa menggantung — kalau PIL tidak ada, screenshot dinonaktifkan dan demo tetap jalan.
+- **Tampilan kokpit SCADA ori**: `STUXNET_VIEW.exe` (`stuxnet_demo_view.py`)
+  menampilkan layar yang sama dengan `run_victim_cockpit_realtime()` asli —
+  IP lokal, NAS Dadakan, domain tetap `https://stuxnet.cysecdarmajaya.my.id`,
+  telemetri SCADA, monitor teknisi, kontrol hardware — datanya live dari
+  `/api/status` inti yang tetap jalan headless di background.
 - **Watcher = jalur START yang sama**: saat flashdisk terdeteksi,
   `WATCHER_AUTO_COLOK_WINDOWS.bat` memanggil `START_DEMO_WINDOWS.bat` di folder demo
   (logika ori: sesi langsung live + terminal kokpit SCADA). Setelah itu layar watcher

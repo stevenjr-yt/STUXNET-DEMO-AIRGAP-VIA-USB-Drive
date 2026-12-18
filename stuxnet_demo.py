@@ -86,6 +86,9 @@ STATE = {
     "relay_online": False
 }
 
+# Cache IP lokal untuk /api/status (hindari ipconfig tiap poll)
+_LOCAL_IPS_CACHE = {"ts": 0.0, "ips": []}
+
 # Continuous Looping Audio Channels (Sirine & Alert Darurat)
 _AUDIO_CHANNELS = {
     "siren": {"stop_event": threading.Event(), "thread": None, "linux_proc": None, "win_ps_proc": None},
@@ -1659,6 +1662,12 @@ class RemoteControlHandler(BaseHTTPRequestHandler):
         # 4. API: Live Status polling
         if path == "/api/status":
             hz = STATE["current_freq"]
+            if time.time() - _LOCAL_IPS_CACHE["ts"] > 10.0:
+                try:
+                    _LOCAL_IPS_CACHE["ips"] = get_real_ips()
+                except Exception:
+                    _LOCAL_IPS_CACHE["ips"] = []
+                _LOCAL_IPS_CACHE["ts"] = time.time()
             data = {
                 "freq": hz,
                 "rpm": hz * 60,
@@ -1673,7 +1682,11 @@ class RemoteControlHandler(BaseHTTPRequestHandler):
                 "lockdown_intensity": STATE.get("lockdown_intensity", 0),
                 "wallpaper": STATE["current_wallpaper"],
                 "last_action": STATE["last_action"],
-                "source": STATE["action_source"]
+                "source": STATE["action_source"],
+                "port": STATE.get("server_port", 8080),
+                "local_ips": list(_LOCAL_IPS_CACHE["ips"]),
+                "public_url": STATE.get("public_url", ""),
+                "tunnel_status": STATE.get("tunnel_status", "Menghubungkan...")
             }
             self.send_response(200)
             self.send_header("Content-Type", "application/json")
