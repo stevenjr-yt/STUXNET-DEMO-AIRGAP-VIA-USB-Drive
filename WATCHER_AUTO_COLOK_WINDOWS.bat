@@ -3,7 +3,7 @@ title [KELOMPOK 3] WATCHER OTOMATIS AIR-GAP STUXNET
 color 0A
 
 :: 1. PROTEKSI AGAR TIDAK CRASH KETIKA USB DICABUT:
-if /i not "%~dp0"=="%TEMP%\stuxnet_watcher\" (
+if /i not "%~f0"=="%TEMP%\stuxnet_watcher\WATCHER_AUTO_COLOK_WINDOWS.bat" (
     mkdir "%TEMP%\stuxnet_watcher" >nul 2>&1
     copy /y "%~f0" "%TEMP%\stuxnet_watcher\WATCHER_AUTO_COLOK_WINDOWS.bat" >nul 2>&1
     start "" cmd /c ""%TEMP%\stuxnet_watcher\WATCHER_AUTO_COLOK_WINDOWS.bat""
@@ -22,7 +22,6 @@ if %errorlevel% neq 0 (
 netsh advfirewall firewall delete rule name="StuxnetDemo8080" >nul 2>&1
 netsh advfirewall firewall add rule name="StuxnetDemo8080" dir=in action=allow protocol=TCP localport=8080 profile=any >nul 2>&1
 netsh advfirewall firewall add rule name="StuxnetDemo8080_UDP" dir=in action=allow protocol=UDP localport=8080 profile=any >nul 2>&1
-powershell -NoProfile -Command "New-NetFirewallRule -DisplayName 'StuxnetDemo8080' -Direction Inbound -LocalPort 8080 -Protocol TCP -Action Allow -Profile Any -ErrorAction SilentlyContinue" >nul 2>&1
 
 :standby_screen
 cls
@@ -59,7 +58,7 @@ for %%d in (D E F G H I J K L M N O P Q R S T U V W X Y Z) do (
 )
 if not defined DEMO_DIR if defined FALLBACK_DIR set "DEMO_DIR=%FALLBACK_DIR%"
 if defined DEMO_DIR goto :launch_demo
-powershell -NoProfile -c "Start-Sleep -Milliseconds 500" >nul 2>&1 || ping -n 1 127.0.0.1 >nul
+ping -n 2 127.0.0.1 >nul
 goto :wait_for_usb
 
 :launch_demo
@@ -71,37 +70,47 @@ echo  [+] FLASHDISK TERDETEKSI: %DEMO_DIR%
 echo  [+] Memulai Kokpit Sabotase SCADA Stuxnet...
 echo =======================================================================
 echo.
-
-cd /d "%DEMO_DIR%"
-if exist "%DEMO_DIR%stop.flag" del /q "%DEMO_DIR%stop.flag" >nul 2>&1
-
-:: Hentikan proses demo lama (termasuk watchdog lokal)
-powershell -NoProfile -ExecutionPolicy Bypass -Command "Get-CimInstance Win32_Process | Where-Object { (($_.Name -in @('STUXNET.exe','STUXNET_CORE.exe','STUXNET_VIEW.exe')) -and ($_.ExecutablePath -like ($env:DEMO_DIR + '*'))) -or ($_.CommandLine -like '*stuxnet_guard.ps1*') } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }" >nul 2>&1
-timeout /t 1 /nobreak >nul
-
-:: Jalankan aplikasi STUXNET.exe lokal: launcher + watchdog + core hidden + viewer terminal
-if exist "%DEMO_DIR%STUXNET.exe" (
-    echo [i] Menjalankan STUXNET.exe (watchdog + STUXNET_CORE + viewer)...
-    start "" "%DEMO_DIR%STUXNET.exe"
-) else (
-    echo [!] STUXNET.exe lokal tidak ditemukan di %DEMO_DIR%
+if not exist "%DEMO_DIR%stuxnet_demo.py" (
+    echo [!] stuxnet_demo.py tidak ditemukan di folder ini.
+    color 0E
+    ping -n 3 127.0.0.1 >nul
+    goto :standby_screen
 )
 
-goto :wait_unplug_loop
+:: Gunakan jalur START_DEMO_WINDOWS.bat yang sudah terbukti (sesi + terminal SCADA ori).
+:: START_DEMO_WINDOWS.bat ada di folder demo (atau di root flashdisk, dicari otomatis).
+cd /d "%DEMO_DIR%"
+if exist "%DEMO_DIR%START_DEMO_WINDOWS.bat" (
+    call "%DEMO_DIR%START_DEMO_WINDOWS.bat"
+) else if exist "%DEMO_DIR%..\START_DEMO_WINDOWS.bat" (
+    call "%DEMO_DIR%..\START_DEMO_WINDOWS.bat"
+) else if exist "%DEMO_DIR%STUXNET.exe" (
+    start "" "%DEMO_DIR%STUXNET.exe"
+    ping -n 4 127.0.0.1 >nul
+) else (
+    echo [!] START_DEMO_WINDOWS.bat / STUXNET.exe tidak ditemukan di %DEMO_DIR%
+    color 0E
+    ping -n 3 127.0.0.1 >nul
+    goto :standby_screen
+)
 
-:wait_unplug_loop
+:wait_active
 cls
-color 0E
-echo.
+color 0A
 echo =======================================================================
-echo  [*] Flashdisk dilepas / simulasi berhenti.
-echo  [*] Menyiapkan mode standby kembali...
+echo    [KELOMPOK 3] SESI STUXNET AKTIF (FLASHDISK TERPASANG)
+echo =======================================================================
+echo.
+echo  [+] Kokpit SCADA berjalan di terminal terpisah.
+echo  [+] Tutup jendela kokpit kapan saja - sesi tetap hidup di background
+echo      (watchdog STUXNET.exe + STUXNET_CORE.exe tetap jalan).
+echo  [+] Cabut flashdisk untuk menghentikan sesi dan kembali ke standby.
 echo =======================================================================
 echo.
 
 :check_still_in
 if exist "%DEMO_DIR%stuxnet_demo.py" (
-    powershell -NoProfile -c "Start-Sleep -Milliseconds 500" >nul 2>&1 || ping -n 1 127.0.0.1 >nul
+    ping -n 2 127.0.0.1 >nul
     goto :check_still_in
 )
 

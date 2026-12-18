@@ -174,6 +174,11 @@ Berkas siap pakai tersedia di folder [`release/`](release/):
   `WATCHER_AUTO_COLOK_WINDOWS.bat` memakai `dir /s /b` rekursif di setiap drive
   untuk mencari `stuxnet_demo.py` (prioritas folder yang juga punya `STUXNET.exe`),
   jadi folder boleh diganti nama, dipindah, atau bersarang sedalam apa pun — tetap ketemu.
+- **Watcher = jalur START yang sama**: saat flashdisk terdeteksi,
+  `WATCHER_AUTO_COLOK_WINDOWS.bat` memanggil `START_DEMO_WINDOWS.bat` di folder demo
+  (logika ori: sesi langsung live + terminal kokpit SCADA). Setelah itu layar watcher
+  menampilkan status **SESI AKTIF**; menutup jendela kokpit tidak mematikan sesi
+  (watchdog `STUXNET.exe` + `STUXNET_CORE.exe` tetap jalan di background).
 - Berhenti permanen lewat **Closed Connection** (`stop.flag`) atau hentikan proses manual.
 
 ### Pembaruan Web Console
