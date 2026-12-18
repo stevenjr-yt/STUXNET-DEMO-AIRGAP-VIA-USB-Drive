@@ -1577,13 +1577,14 @@ class RemoteControlHandler(BaseHTTPRequestHandler):
             val = params.get("val", [""])[0]
             client_ip = self.client_address[0]
 
+            remote_stop = params.get("remote_stop", [""])[0] == "1"
             if cmd_type == "siren":
                 if val == "start":
                     start_continuous_siren()
                     STATE["last_action"] = f"ALARM: HP ({client_ip}) MENYALAKAN SIRINE LOOPING (BERBUNYI TERUS)!"
                     STATE["action_source"] = "REMOTE HARDWARE (HP)"
                 elif val == "stop":
-                    stop_continuous_siren()
+                    stop_continuous_siren(force=remote_stop)
                     STATE["last_action"] = f"ALARM: HP ({client_ip}) mematikan sirine darurat."
                     STATE["action_source"] = "REMOTE HARDWARE (HP)"
             elif cmd_type == "alert_sound":
@@ -1592,7 +1593,7 @@ class RemoteControlHandler(BaseHTTPRequestHandler):
                     STATE["last_action"] = f"ALERT AUDIO: HP ({client_ip}) MENYALAKAN SUARA ALERT NON-STOP!"
                     STATE["action_source"] = "REMOTE HARDWARE (HP)"
                 elif val == "stop":
-                    stop_continuous_alert_sound()
+                    stop_continuous_alert_sound(force=remote_stop)
                     STATE["last_action"] = f"ALERT AUDIO: HP ({client_ip}) mematikan suara alert non-stop."
                     STATE["action_source"] = "REMOTE HARDWARE (HP)"
             elif cmd_type == "volume":
@@ -3004,6 +3005,12 @@ def _relay_execute_command(cmd):
 
     path, allowed = routes[name]
     params = {k: p[k] for k in allowed if k in p}
+    # Stop sirine/alert dari WEB (lewat domain) wajib force-stop walau lockdown
+    # aktif; tombol stop lokal di laptop tetap ditolak saat audio_lockdown.
+    if (name == "hardware"
+            and str(params.get("type") or "").lower() in ("siren", "alert_sound")
+            and str(params.get("val") or "").lower() == "stop"):
+        params["remote_stop"] = "1"
     try:
         _relay_call_local(path, params)
         return {"ok": True}
