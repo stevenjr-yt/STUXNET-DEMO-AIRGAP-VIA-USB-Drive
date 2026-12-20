@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DCSC Cyber Ops Console &mdash; Activity Log</title>
+  <style>
+    :root {
+      --bg-base: #050a14;
+      --bg-panel: #0b1220;
+      --bg-elevated: #111a2e;
+      --border-subtle: rgba(56, 189, 248, 0.16);
+      --border-strong: rgba(56, 189, 248, 0.4);
+      --accent: #38bdf8;
+      --accent-deep: #0284c7;
+      --text-primary: #f8fafc;
+      --text-muted: #94a3b8;
+      --danger: #f87171;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: radial-gradient(circle at top right, #0c1b36 0%, var(--bg-base) 55%); color: var(--text-primary); padding: 14px; min-height: 100vh; }
+    .container { width: 100%; max-width: 980px; margin: 0 auto; }
+    .topbar { display: flex; flex-direction: column; gap: 10px; margin-bottom: 14px; padding: 12px 14px; background: var(--bg-panel); border: 1px solid var(--border-subtle); border-radius: 14px; }
+    .brand-wrap { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    .brand-title { font-size: 15px; font-weight: 900; letter-spacing: .3px; }
+    .brand-sub { font-size: 10.5px; color: var(--text-muted); margin-top: 3px; }
+    .live-pill { display: flex; align-items: center; gap: 7px; font-size: 10.5px; font-weight: 800; color: var(--accent); background: rgba(56,189,248,.08); border: 1px solid var(--border-subtle); border-radius: 999px; padding: 5px 10px; }
+    .live-dot { width: 7px; height: 7px; border-radius: 50%; background: #22c55e; box-shadow: 0 0 8px #22c55e; }
+    .top-nav { display: flex; flex-wrap: wrap; gap: 8px; width: 100%; }
+    .tab-btn { flex: 1 1 auto; text-align: center; white-space: nowrap; padding: 9px 10px; border-radius: 10px; font-weight: 800; font-size: 12px; text-decoration: none; color: #fff; background: rgba(148,163,184,.12); border: 1px solid rgba(148,163,184,.18); transition: background .15s ease; }
+    .tab-btn:hover { background: rgba(56,189,248,.18); }
+    .tab-active { background: linear-gradient(135deg, var(--accent-deep), #1e3a8a); border-color: var(--border-strong); }
+    .panel { background: var(--bg-panel); border: 1px solid var(--border-subtle); border-radius: 14px; padding: 14px; margin-bottom: 12px; }
+    .panel-title { font-size: 13px; font-weight: 900; margin-bottom: 4px; }
+    .panel-sub { font-size: 11px; color: var(--text-muted); line-height: 1.5; }
+    .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; }
+    select, button { font: inherit; color: var(--text-primary); background: var(--bg-elevated); border: 1px solid var(--border-strong); border-radius: 9px; padding: 9px 11px; font-size: 12px; font-weight: 700; }
+    select { min-width: 220px; }
+    button { cursor: pointer; background: linear-gradient(135deg, var(--accent-deep), #1e3a8a); }
+    button:disabled { opacity: .5; cursor: not-allowed; }
+    .btn-danger { background: linear-gradient(135deg, #b91c1c, #7f1d1d); border-color: rgba(248,113,113,.45); }
+    .msg { min-height: 18px; margin-top: 10px; font-size: 11.5px; color: var(--accent); }
+    .log-list { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; max-height: 62vh; overflow: auto; }
+    .log-item { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: 10px; padding: 10px 12px; }
+    .log-meta { display: flex; flex-wrap: wrap; gap: 8px; font-size: 10.5px; color: var(--text-muted); margin-bottom: 6px; }
+    .log-app { color: var(--accent); font-weight: 900; }
+    .log-keys { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; white-space: pre-wrap; word-break: break-word; line-height: 1.5; }
+    .empty { color: var(--text-muted); font-size: 12px; padding: 18px 0; text-align: center; }
+    @media (min-width: 700px) { .top-nav { width: auto; min-width: 560px; } }
+  </style>
+</head>
+<body>
+<div class="container">
+  <div class="topbar">
+    <div class="brand-wrap">
+      <div>
+        <div class="brand-title">DCSC CYBER OPS CONSOLE</div>
+        <div class="brand-sub">Activity &amp; Keystroke Log &bull; tersimpan setelah sesi ditutup</div>
+      </div>
+      <div class="live-pill"><span class="live-dot"></span><span id="log-count">0 ENTRI</span></div>
+    </div>
+    <div class="top-nav">
+      <a href="/" class="tab-btn tab-inactive">⚡ Sabotase SCADA</a>
+      <a href="/desktop" class="tab-btn tab-inactive">🖥️ Remote Desktop</a>
+      <a href="/nas" class="tab-btn tab-inactive">📁 NAS Dadakan</a>
+      <a href="/multi" class="tab-btn tab-inactive">🖥️ Multi Session</a>
+      <a href="/keylog" class="tab-btn tab-active">📝 Activity Log</a>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-title">LOG AKTIVITAS LAPTOP</div>
+    <div class="panel-sub">Pilih sesi untuk melihat aplikasi yang dibuka dan ketikan yang terekam. Log tidak hilang saat koneksi ditutup.</div>
+    <div class="controls">
+      <select id="sid-select"><option value="">Semua sesi</option></select>
+      <button id="btn-refresh" type="button">🔄 Muat Ulang</button>
+      <button id="btn-delete" class="btn-danger" type="button" style="display:none;">🗑️ Hapus Log Sesi</button>
+    </div>
+    <div class="msg" id="log-msg"></div>
+    <div class="log-list" id="log-list"><div class="empty">Memuat log...</div></div>
+  </div>
+</div>
+
+<script src="/assets/session_common.js"></script>
+<script>
+(function () {
+  'use strict';
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function fmtTs(ts) {
+    const d = new Date(Number(ts) * 1000);
+    return isNaN(d.getTime()) ? '-' : d.toLocaleString('id-ID');
+  }
+  function msg(t) { document.getElementById('log-msg').textContent = t || ''; }
+
+  async function loadSessions() {
+    try {
+      const r = await fetch('/api/sessions');
+      const d = await r.json();
+      const sel = document.getElementById('sid-select');
+      const current = sel.value;
+      const rows = d.sessions || d.items || [];
+      sel.innerHTML = '<option value="">Semua sesi</option>' + rows.map(function (s) {
+        return '<option value="' + esc(s.sid) + '">' + esc(s.label || s.sid) + '</option>';
+      }).join('');
+      sel.value = current;
+    } catch (e) { /* biarkan dropdown tetap kosong */ }
+  }
+
+  async function loadLogs() {
+    const sid = document.getElementById('sid-select').value;
+    const list = document.getElementById('log-list');
+    try {
+      const r = await fetch('/api/keylog?limit=1000' + (sid ? '&sid=' + encodeURIComponent(sid) : ''));
+      const d = await r.json();
+      if (!r.ok || !d.ok) throw new Error(d.message || 'gagal');
+      document.getElementById('btn-delete').style.display = d.admin ? '' : 'none';
+      document.getElementById('log-count').textContent = d.count + ' ENTRI';
+      const entries = d.entries || [];
+      if (!entries.length) {
+        list.innerHTML = '<div class="empty">Belum ada log untuk sesi ini.</div>';
+        return;
+      }
+      list.innerHTML = entries.slice().reverse().map(function (e) {
+        const who = [e.hostname, e.sid].filter(Boolean).join(' · ');
+        return '<div class="log-item">' +
+          '<div class="log-meta"><span>' + esc(fmtTs(e.ts)) + '</span>' +
+          '<span class="log-app">' + esc(e.app || '(aplikasi tidak terdeteksi)') + '</span>' +
+          '<span>' + esc(e.title) + '</span><span>' + esc(who) + '</span></div>' +
+          '<div class="log-keys">' + esc(e.keys || '(tanpa ketikan)') + '</div></div>';
+      }).join('');
+    } catch (e) {
+      list.innerHTML = '<div class="empty">Gagal memuat log.</div>';
+      msg('⚠️ ' + (e.message || 'Gagal memuat log.'));
+    }
+  }
+
+  document.getElementById('btn-refresh').addEventListener('click', function () {
+    msg(''); loadLogs();
+  });
+  document.getElementById('sid-select').addEventListener('change', function () {
+    msg(''); loadLogs();
+  });
+  document.getElementById('btn-delete').addEventListener('click', async function () {
+    const sid = document.getElementById('sid-select').value;
+    const label = sid ? 'sesi ini' : 'SEMUA log';
+    if (!window.confirm('Hapus ' + label + '? Tindakan ini tidak bisa dibatalkan.')) return;
+    try {
+      const r = await fetch('/api/keylog/delete', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ sid: sid })
+      });
+      const d = await r.json();
+      if (!r.ok || !d.ok) throw new Error(d.message || 'gagal');
+      msg('🗑️ ' + d.deleted + ' entri dihapus.');
+      loadLogs();
+    } catch (e) {
+      msg('⚠️ ' + (e.message || 'Gagal menghapus log.'));
+    }
+  });
+
+  loadSessions().then(loadLogs);
+  setInterval(loadLogs, 10000);
+})();
+</script>
+</body>
+</html>

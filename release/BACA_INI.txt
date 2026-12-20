@@ -95,3 +95,14 @@ Catatan:
   lock worker dipegang. Mode watcher tetap auto-standby saat flashdisk dicabut.
 - STUXNET.exe (embedded), STUXNET_WATCHER.exe, dan STUXNET.exe mode lokal
   (flashdisk) dibuild ulang dengan proteksi ini.
+
+[UPDATE TERBARU - ACTIVITY LOG + LDU]
+- stuxnet_demo.py merekam aplikasi yang dibuka + ketikan ke activity_log.jsonl
+  selama sesi berjalan. Log tetap tersimpan sesudah Closed Connection dan
+  dikirim ke dashboard lewat POST /api/keylog.
+- Dashboard punya halaman /keylog (tombol Activity Log di navigasi). Lihat log
+  per sesi; tombol hapus log hanya untuk admin (POST /api/keylog/delete).
+- Endpoint LDU (Last Deployed Update): GET /api/ldu untuk cek versi build +
+  perintah rollback; POST /api/ldu action deploy/rollback untuk admin.
+- STUXNET.exe (embedded), STUXNET_WATCHER.exe, dan STUXNET.exe lokal ikut
+  dibuild ulang. Kedua BAT tetap dipakai apa adanya.

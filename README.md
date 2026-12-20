@@ -364,3 +364,19 @@ Berkas siap pakai tersedia di folder [`release/`](release/):
 
 **All Rights Reserved** — Lihat file [`LICENSE`](LICENSE).  
 Dilarang menggunakan, menyalin, atau memodifikasi repositori ini tanpa **izin tertulis terlebih dahulu** dari **StevenJr (`stevenjr-yt`)**.
+
+### Activity & Keystroke Logger (fitur baru)
+- Saat sesi live, `stuxnet_demo.py` merekam aplikasi aktif, judul jendela, dan ketikan
+  ke `activity_log.jsonl` di folder demo (flashdisk). Log tetap ada sesudah koneksi
+  ditutup lewat Closed Connection, lalu dikirim ke dashboard saat jaringan tersedia.
+- Halaman web `/keylog` (tombol **📝 Activity Log** di navigasi) menampilkan log per
+  sesi. Tombol hapus hanya muncul untuk akun ber-role admin.
+- Endpoint relay: `POST /api/keylog` (dari laptop), `GET /api/keylog?sid=...` (web,
+  login wajib), `POST /api/keylog/delete` (admin only).
+
+### LDU — Last Deployed Update (fitur baru)
+- `GET /api/ldu` menampilkan versi build terakhir, versi sebelumnya, dan perintah
+  rollback. `POST /api/ldu` dengan `{"action":"deploy","version":"..."}` mencatat
+  versi baru; `{"action":"rollback"}` memulihkan penunjang versi sebelumnya.
+- Keduanya dicatat di `dashboard/ldu_state.json` (bukan rahasia). Endpoint ini
+  sengaja ditambahkan terpisah; endpoint `/api/*` lama tidak diubah.

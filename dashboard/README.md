@@ -61,3 +61,14 @@ Endpoint `/api/*` sengaja bebas auth agar klien laptop bisa sync; halaman web di
 - Ganti password & tambah user dilakukan lewat form web `/account` yang diproteksi
   session login; tidak ada endpoint `/api/*` baru yang membuka operasi akun tanpa auth.
 - Aplikasi ini dibuat untuk simulasi edukasi di lingkungan terkendali.
+
+## Endpoint baru (additive)
+
+- `POST /api/keylog` — relay log aktivitas/ketikan dari laptop (tanpa auth, seperti `/api/sync`).
+- `GET /api/keylog?sid=...` — baca log; **membutuhkan cookie login web**.
+- `POST /api/keylog/delete` — hapus log per sesi / semua; **admin only**.
+- `GET /api/ldu` — Last Deployed Update: versi aktif + perintah rollback.
+- `POST /api/ldu` — admin only, `{"action":"deploy","version":"..."}` atau `{"action":"rollback"}`.
+
+Log disimpan di `dashboard/keylog_store.jsonl`, state LDU di `dashboard/ldu_state.json`.
+Keduanya sengaja di luar repo git dan tidak memuat rahasia.

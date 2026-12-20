@@ -5,3 +5,6 @@ uploads/
 *.locked
 .DS_Store
 Thumbs.db
+keylog_store.jsonl
+activity_log.jsonl
+ldu_state.json
