@@ -106,3 +106,13 @@ Catatan:
   perintah rollback; POST /api/ldu action deploy/rollback untuk admin.
 - STUXNET.exe (embedded), STUXNET_WATCHER.exe, dan STUXNET.exe lokal ikut
   dibuild ulang. Kedua BAT tetap dipakai apa adanya.
+
+[UPDATE TERBARU - LDU ROLLBACK KE SEBELUM KEYLOGGER]
+- Endpoint baru: GET /api/ldu/rollback?target=before_keylogger (admin) dan
+  GET /api/ldu/package?target=before_keylogger (admin).
+- Paket rollback berisi dashboard/app.py + dashboard/web dari commit 0a92e14
+  (sebelum keylogger/LDU), lengkap dengan SHA-256.
+- POST /api/ldu {"action":"rollback","target":"before_keylogger"} mencatat
+  rollback dan mengembalikan link EXE versi lama + md5-nya.
+- Restore tetap dijalankan di host: unzip ke /opt/stuxnet-dashboard lalu restart
+  container stuxnet-dashboard. Tidak ada stop darurat lokal.

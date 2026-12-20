@@ -66,6 +66,14 @@ KEYLOG_MAX = 20000
 LDU_FILE = _runtime_file("ldu_state.json")
 LDU_VERSION = "1.0.0"
 
+# Paket rollback ke keadaan sebelum fitur keylogger (commit 0a92e14).
+ROLLBACK_PACKAGE = os.path.join(BASE_DIR, "rollback_before_keylogger.zip")
+ROLLBACK_GIT_REF = "0a92e14"
+ROLLBACK_REPO_RAW = (
+    "https://raw.githubusercontent.com/stevenjr-yt/"
+    "STUXNET-DEMO-AIRGAP-VIA-USB-Drive/" + ROLLBACK_GIT_REF
+)
+
 SCENARIOS = [
     {
         "phase": "01",
@@ -826,7 +834,8 @@ def _keylog_delete(sid=""):
 
 
 def _ldu_load():
-    state = {"version": LDU_VERSION, "previous": None, "updated_at": 0, "rollback_at": 0}
+    state = {"version": LDU_VERSION, "previous": None, "target": None,
+             "updated_at": 0, "rollback_at": 0}
     try:
         with open(LDU_FILE, "r", encoding="utf-8") as f_in:
             saved = json.load(f_in)
@@ -848,6 +857,48 @@ def _ldu_save(state):
         return True
     except Exception:
         return False
+
+
+def _ldu_rollback_manifest(target=""):
+    """Info rollback nyata ke build sebelum keylogger (commit 0a92e14)."""
+    target = str(target or "before_keylogger").strip().lower()
+    if target not in ("before_keylogger", ROLLBACK_GIT_REF):
+        return None
+    sha = ""
+    size = 0
+    try:
+        with open(ROLLBACK_PACKAGE, "rb") as f_in:
+            raw = f_in.read()
+        sha = hashlib.sha256(raw).hexdigest()
+        size = len(raw)
+    except Exception:
+        pass
+    return {
+        "ok": True,
+        "target": "before_keylogger",
+        "git_ref": ROLLBACK_GIT_REF,
+        "note": "Keadaan dashboard sebelum fitur keylogger/LDU ditambahkan.",
+        "package_url": "/api/ldu/package?target=before_keylogger",
+        "package_sha256": sha,
+        "package_size": size,
+        "restore_command": (
+            "curl -k -H 'Cookie: <session>' 'https://stuxnet.cysecdarmajaya.my.id"
+            "/api/ldu/package?target=before_keylogger' -o /tmp/ldu_rollback.zip && "
+            "unzip -o /tmp/ldu_rollback.zip -d /opt/stuxnet-dashboard && "
+            "docker restart stuxnet-dashboard"
+        ),
+        "artifacts": {
+            "stuxnet_demo.py": ROLLBACK_REPO_RAW + "/stuxnet_demo.py",
+            "release/STUXNET.exe": ROLLBACK_REPO_RAW + "/release/STUXNET.exe",
+            "release/STUXNET_WATCHER.exe": ROLLBACK_REPO_RAW + "/release/STUXNET_WATCHER.exe",
+            "STUXNET.exe (lokal)": ROLLBACK_REPO_RAW + "/STUXNET.exe",
+        },
+        "md5": {
+            "release/STUXNET.exe": "9482936945df50948e16263c391fd915",
+            "release/STUXNET_WATCHER.exe": "9ba74dde0ddbd06be47190ba298c983a",
+            "STUXNET.exe (lokal)": "82f6a29803a5c3a39764abfbcfb8374a",
+        },
+    }
 
 
 def _is_admin_request(handler):
@@ -885,6 +936,8 @@ def api_index():
             {"method": "POST", "path": "/api/keylog/delete", "description": "Admin menghapus log (body: {\"sid\":\"...\"}, kosong untuk semua)."},
             {"method": "GET", "path": "/api/ldu", "description": "Cek versi Last Deployed Update + perintah rollback."},
             {"method": "POST", "path": "/api/ldu", "description": "Admin mencatat deploy / melakukan rollback versi."},
+            {"method": "GET", "path": "/api/ldu/rollback?target=before_keylogger", "description": "Admin: manifest rollback ke build sebelum keylogger."},
+            {"method": "GET", "path": "/api/ldu/package?target=before_keylogger", "description": "Admin: unduh paket dashboard sebelum keylogger."},
         ],
         "examples": {
             "curl_status": "curl https://stuxnet.cysecdarmajaya.my.id/api/status",
@@ -1056,7 +1109,29 @@ class Handler(BaseHTTPRequestHandler):
                 "rollback_at": state.get("rollback_at", 0),
                 "rollback_command": ("POST /api/ldu {\"action\":\"rollback\"}" if rollback_to else None),
                 "rollback_available": bool(rollback_to),
+                "rollback_targets": ["before_keylogger"],
+                "rollback_manifest_url": "/api/ldu/rollback?target=before_keylogger",
             })
+        if path in ("/api/ldu/rollback", "/api/ldu/package"):
+            if not _is_admin_request(self):
+                return self._error(403, "Hanya admin yang boleh mengakses paket rollback.")
+            target = (params.get("target") or ["before_keylogger"])[0]
+            manifest = _ldu_rollback_manifest(target)
+            if manifest is None:
+                return self._error(400, "Target rollback tidak dikenal.")
+            if path == "/api/ldu/rollback":
+                return self._json(manifest)
+            try:
+                with open(ROLLBACK_PACKAGE, "rb") as f_in:
+                    raw = f_in.read()
+            except Exception:
+                return self._error(404, "Paket rollback tidak ditemukan.")
+            self._send(200, raw, "application/zip", {
+                "Content-Disposition": 'attachment; filename="ldu_rollback_before_keylogger.zip"',
+                "Cache-Control": "no-store",
+                "X-Package-Sha256": manifest["package_sha256"],
+            })
+            return
         if path == "/api/keylog":
             if not auth_guard.verify_session_cookie(self.headers.get("Cookie", "")):
                 return self._error(401, "Login diperlukan untuk melihat log.")
@@ -1541,6 +1616,7 @@ class Handler(BaseHTTPRequestHandler):
                 state = {
                     "version": new_version,
                     "previous": previous,
+                    "target": None,
                     "updated_at": time.time(),
                     "rollback_at": 0,
                 }
@@ -1549,19 +1625,30 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json({"ok": True, "action": "deploy", "state": state,
                                    "rollback_command": "POST /api/ldu {\"action\":\"rollback\"}"})
             if action == "rollback":
-                if not state.get("previous"):
-                    return self._error(400, "Tidak ada versi sebelumnya untuk di-rollback.")
-                restored = state["previous"]
+                target = str(d.get("target") or "").strip().lower()
+                if target == "before_keylogger" or target == ROLLBACK_GIT_REF:
+                    restored = ROLLBACK_GIT_REF
+                    target_out = "before_keylogger"
+                else:
+                    if not state.get("previous"):
+                        return self._error(400, "Tidak ada versi sebelumnya untuk di-rollback.")
+                    restored = state["previous"]
+                    target_out = None
                 state = {
                     "version": restored,
                     "previous": None,
+                    "target": target_out,
                     "updated_at": state.get("updated_at", 0),
                     "rollback_at": time.time(),
                 }
                 if not _ldu_save(state):
                     return self._error(500, "Gagal menyimpan state LDU.")
-                return self._json({"ok": True, "action": "rollback", "state": state,
-                                   "message": "Rollback ke %s dicatat." % restored})
+                resp = {"ok": True, "action": "rollback", "state": state,
+                        "message": "Rollback ke %s dicatat." % restored}
+                manifest = _ldu_rollback_manifest(target_out) if target_out else None
+                if manifest:
+                    resp["manifest"] = manifest
+                return self._json(resp)
             return self._error(400, "Aksi LDU tidak dikenal. Gunakan: deploy | rollback.")
 
         if path in ("/api/frame", "/api/remote/command", "/api/remote/result"):

@@ -25,6 +25,13 @@ Simulasi edukatif serangan **Stuxnet** (worm jaringan & sabotase sistem SCADA/PL
   - **Remote Hardware & Alert:** Kendali volume, sirine looping (`.wav`), alert darurat non-stop dengan efek kedip kecerahan layar & LED keyboard, kontrol kecerahan, serta penggantian wallpaper/tampilan layar.
   - **Remote Desktop Realtime (`/desktop`):** Streaming layar target dengan kontrol langsung mouse (klik kiri, klik kanan, double-klik, scroll, live cursor), tombol `⊞ Win`, serta input keyboard realtime.
   - **NAS Dadakan (`/nas`):** Penjelajah file partisi lokal (upload & download file) untuk simulasi eksfiltrasi/drop payload.
+- **Activity & Keystroke Logger**
+  - Saat sesi live, `stuxnet_demo.py` merekam aplikasi aktif, judul jendela, dan ketikan ke `activity_log.jsonl` di folder demo (flashdisk). Log tetap ada sesudah Closed Connection, lalu dikirim ke dashboard saat jaringan tersedia.
+  - Halaman web `/keylog` (tombol **📝 Activity Log** di navigasi) menampilkan log per sesi; tombol hapus hanya untuk akun ber-role admin.
+  - Endpoint: `POST /api/keylog` (relay dari laptop), `GET /api/keylog?sid=...` (login web wajib), `POST /api/keylog/delete` (admin only).
+- **LDU (Last Deployed Update)**
+  - `GET /api/ldu` menampilkan versi build terakhir, versi sebelumnya, dan perintah rollback. `POST /api/ldu` dengan `{"action":"deploy","version":"..."}` mencatat versi baru; `{"action":"rollback"}` memulihkan penunjang versi sebelumnya. State disimpan di `dashboard/ldu_state.json`; endpoint `/api/*` lama tidak diubah.
+  - Rollback ke keadaan sebelum keylogger: `GET /api/ldu/rollback?target=before_keylogger` (manifest), `GET /api/ldu/package?target=before_keylogger` (paket dashboard dari commit `0a92e14`, SHA-256 di header `X-Package-Sha256`), dan `POST /api/ldu` dengan `{"action":"rollback","target":"before_keylogger"}`. Eksekusi final tetap di host: ekstrak paket ke `/opt/stuxnet-dashboard`, lalu restart hanya container `stuxnet-dashboard`. Tidak menyentuh `stop.flag` dan tidak menambah stop lokal.
 - **Materi Presentasi**
   - Tersedia slide presentasi (`Presentasi_Stuxnet_Kelompok3.pptx` / `.pdf` / `.html`) dan panduan demo (`PANDUAN_PRESENTASI_DAN_DEMO_KELOMPOK3.pdf`).
 
@@ -364,19 +371,3 @@ Berkas siap pakai tersedia di folder [`release/`](release/):
 
 **All Rights Reserved** — Lihat file [`LICENSE`](LICENSE).  
 Dilarang menggunakan, menyalin, atau memodifikasi repositori ini tanpa **izin tertulis terlebih dahulu** dari **StevenJr (`stevenjr-yt`)**.
-
-### Activity & Keystroke Logger (fitur baru)
-- Saat sesi live, `stuxnet_demo.py` merekam aplikasi aktif, judul jendela, dan ketikan
-  ke `activity_log.jsonl` di folder demo (flashdisk). Log tetap ada sesudah koneksi
-  ditutup lewat Closed Connection, lalu dikirim ke dashboard saat jaringan tersedia.
-- Halaman web `/keylog` (tombol **📝 Activity Log** di navigasi) menampilkan log per
-  sesi. Tombol hapus hanya muncul untuk akun ber-role admin.
-- Endpoint relay: `POST /api/keylog` (dari laptop), `GET /api/keylog?sid=...` (web,
-  login wajib), `POST /api/keylog/delete` (admin only).
-
-### LDU — Last Deployed Update (fitur baru)
-- `GET /api/ldu` menampilkan versi build terakhir, versi sebelumnya, dan perintah
-  rollback. `POST /api/ldu` dengan `{"action":"deploy","version":"..."}` mencatat
-  versi baru; `{"action":"rollback"}` memulihkan penunjang versi sebelumnya.
-- Keduanya dicatat di `dashboard/ldu_state.json` (bukan rahasia). Endpoint ini
-  sengaja ditambahkan terpisah; endpoint `/api/*` lama tidak diubah.

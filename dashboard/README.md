@@ -72,3 +72,8 @@ Endpoint `/api/*` sengaja bebas auth agar klien laptop bisa sync; halaman web di
 
 Log disimpan di `dashboard/keylog_store.jsonl`, state LDU di `dashboard/ldu_state.json`.
 Keduanya sengaja di luar repo git dan tidak memuat rahasia.
+
+Rollback nyata:
+- `GET /api/ldu/rollback?target=before_keylogger` → manifest + checksum + perintah restore (admin).
+- `GET /api/ldu/package?target=before_keylogger` → unduh ZIP dashboard dari commit `0a92e14` (admin).
+- `POST /api/ldu {"action":"rollback","target":"before_keylogger"}` → catat state + sertakan manifest.
