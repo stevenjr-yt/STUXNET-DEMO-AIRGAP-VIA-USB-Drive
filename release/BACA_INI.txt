@@ -131,3 +131,23 @@ Catatan:
   versi lama sebelum menjalankan build baru.
 - STUXNET.exe / STUXNET_WATCHER.exe embedded mengekstrak ulang payload jika EXE
   berubah walau folder versi lockdown07 sama (marker .ok berisi offset:size:mtime).
+
+[UPDATE TERBARU - FIX KAMERA WINRT + SESSION MERGE + FOLDER LOCK]
+- Camera Log: capture VFW avicap32 sekarang punya fallback clipboard
+  (WM_CAP_EDIT_COPY) dan fallback WinRT Windows.Media.Capture.MediaCapture
+  via PowerShell 5.1 (JPEG ke stream) bila driver VFW terbuka tapi frame
+  gagal disimpan. Backend yang berhasil diingat untuk jepretan 5 detik
+  berikutnya; pesan error kini menyertakan detail kegagalan VFW + WinRT.
+- Camera Log tidak lagi menampilkan sesi mati: dropdown hanya sesi aktif
+  (/api/sessions?active=1), server memfilter & membersihkan shot/status
+  kamera untuk sesi yang offline/di-evict/Closed Connection.
+- Identitas sesi deterministik dari Windows MachineGuid (fallback
+  %PROGRAMDATA%\STUXNET_DEMO\device_id.txt), bukan file per folder; server
+  menggabungkan sesi duplikat dengan hostname + IP sama ke SID baru dan
+  memindahkan Camera Log + Activity Log ke SID tersebut. Activity Log
+  dropdown juga hanya sesi aktif, sehingga satu laptop tidak tampil dobel.
+- NAS Dadakan (/nas): tombol Kunci/Buka Kunci Folder sekarang ada di
+  dashboard domain (perintah folder_lock) dan folder terkunci tidak bisa
+  dibuka/diisi/diunduh isinya sampai dikunci dibuka kembali.
+- STUXNET.exe (embedded), STUXNET_WATCHER.exe, STUXNET.exe lokal, dan
+  payload lockdown07 di-rebuild; BAT/watcher & flashdisk ikut disinkronkan.

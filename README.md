@@ -27,12 +27,12 @@ Simulasi edukatif serangan **Stuxnet** (worm jaringan & sabotase sistem SCADA/PL
   - **NAS Dadakan (`/nas`):** Penjelajah file partisi lokal (upload & download file) untuk simulasi eksfiltrasi/drop payload, termasuk **kunci file dan kunci folder** (`.locked`) yang bisa dibuka kembali.
 - **Camera Log (`/camera-log`)**
   - Tiap **5 detik** laptop otomatis mengambil jepretan dari **kamera laptop** begitu sesi terhubung (tanpa klik) dan mengirimkannya ke `POST /api/camera-log`; server menyimpan **1 gambar terbaru per sesi** (saling menimpa). Kalau kamera tidak tersedia/ditolak, tidak ada foto yang dikirim (tidak fallback ke screenshot).
-  - Capture kamera memakai VFW `avicap32` dengan pesan `WM_CAP_FILE_SAVEDIBW` (fallback ANSI `SAVEDIB`), memompa message window, dan mencoba window hidden -> off-screen -> on-screen kecil supaya driver webcam tetap mengalirkan frame. Alasan gagal (mis. izin Privacy > Camera atau kamera dipakai aplikasi lain) dikirim ke server dan tampil di halaman `/camera-log` per sesi.
-  - Halaman web menampilkan jepretan **per sesi** (pilih dari dropdown) atau **semua sesi** sekaligus, lengkap dengan status kamera terakhir, plus tombol **Nyalakan / Matikan Jepretan** yang mengirim perintah ke sesi terpilih.
+  - Capture kamera memakai VFW `avicap32` dengan pesan `WM_CAP_FILE_SAVEDIBW` (fallback ANSI `SAVEDIB`), memompa message window, mencoba window hidden -> off-screen -> on-screen kecil, lalu fallback clipboard (`WM_CAP_EDIT_COPY`). Jika driver VFW tetap gagal mengalirkan frame, dipakai fallback **WinRT `Windows.Media.Capture.MediaCapture`** via PowerShell 5.1 (JPEG langsung ke stream) dan backend yang berhasil diingat untuk jepretan berikutnya. Detail kegagalan (mis. izin Privacy > Camera, kamera dipakai aplikasi lain, driver gagal) dikirim ke server dan tampil di halaman `/camera-log` per sesi.
+  - Halaman web menampilkan jepretan **per sesi** (pilih dari dropdown sesi **aktif**) atau **semua sesi aktif** sekaligus, lengkap dengan status kamera terakhir, plus tombol **Nyalakan / Matikan Jepretan** yang mengirim perintah ke sesi terpilih. Entri kamera untuk sesi yang sudah mati/di-evict/Closed Connection otomatis dibersihkan dan tidak ditampilkan lagi.
   - Endpoint web: `GET /api/camera-log?sid=...` (login wajib, berisi `shots` + `statuses`) dan `POST /api/camera-log/toggle` (login wajib).
 - **Activity & Keystroke Logger**
   - Saat sesi live, `stuxnet_demo.py` merekam aplikasi aktif, judul jendela, dan ketikan ke `activity_log.jsonl` di folder demo (flashdisk). Log tetap ada sesudah Closed Connection, lalu dikirim ke dashboard saat jaringan tersedia.
-  - Halaman web `/keylog` (tombol **📝 Activity Log** di navigasi) menampilkan log per sesi; tombol hapus hanya untuk akun ber-role admin.
+  - Halaman web `/keylog` (tombol **📝 Activity Log** di navigasi) menampilkan log per sesi aktif dan menggabungkan log dari SID duplikat ke SID stabil perangkat; tombol hapus hanya untuk akun ber-role admin.
   - Endpoint: `POST /api/keylog` (relay dari laptop), `GET /api/keylog?sid=...` (login web wajib), `POST /api/keylog/delete` (admin only).
 - **LDU (Last Deployed Update)**
   - `GET /api/ldu` menampilkan versi build terakhir, versi sebelumnya, dan perintah rollback. `POST /api/ldu` dengan `{"action":"deploy","version":"..."}` mencatat versi baru; `{"action":"rollback"}` memulihkan penunjang versi sebelumnya. State disimpan di `dashboard/ldu_state.json`; endpoint `/api/*` lama tidak diubah.
@@ -134,8 +134,10 @@ sesi; laptop mengambil perintah itu pada sync berikutnya.
    acak `https://xxxx.trycloudflare.com` agar halaman lokal bisa dibuka dari internet luar
    tanpa satu WiFi. URL/status muncul di state (`public_url`, `tunnel_status`).
 3. **Relay loop ke domain** (`_sync_state_to_server`) — ini yang membuat laptop muncul di dashboard:
-   - Identitas sesi dari `device_id.txt`: **`<hostname>-<token12>`** (SID), jadi tiap laptop
-     jadi sesi terpisah di Multi Session walau IP publiknya sama.
+   - Identitas sesi deterministik dari Windows `MachineGuid` (fallback file bersama
+     `%PROGRAMDATA%\STUXNET_DEMO\device_id.txt`): **`<hostname>-<token12>`** (SID), jadi
+     tiap laptop jadi sesi terpisah di Multi Session walau IP publiknya sama, dan satu
+     laptop tidak berubah SID hanya karena dijalankan dari folder berbeda.
    - Tiap **0,5 detik** POST `/api/sync` berisi frekuensi, status spoofing, `last_action`,
      `action_source`, siren/alert, volume, brightness, wallpaper.
    - Respons `/api/sync` bisa berisi `pending_actions` (overspeed/underspeed/normal/
@@ -174,8 +176,9 @@ Admin klik di web → server antrekan command di sesi sid
 - Akses LAN (`http://192.168.x.x:8080`) hanya untuk HP yang satu WiFi dengan laptop.
 - URL `trycloudflare.com` = akses darurat ke server lokal laptop dari internet; URL acak dan
   berubah tiap tunnel dijalankan.
-- Laptop boleh berbagi IP publik yang sama (misal NAT hotspot) — SID dari `device_id.txt`
-  yang membedakan sesinya.
+- Laptop boleh berbagi IP publik yang sama (misal NAT hotspot) — SID deterministik dari
+  Windows `MachineGuid` yang membedakan sesinya. Server juga menggabungkan sesi duplikat
+  dengan hostname + IP sama ke SID terbaru (state, Camera Log, dan Activity Log ikut pindah).
 
 **7. Urutan praktis saat presentasi**
 
@@ -245,9 +248,10 @@ Admin klik di web → server antrekan command di sesi sid
 - Pilihan sesi terbawa antar halaman melalui parameter `?sid=`; endpoint API menerima `sid`
   (mis. `/api/status?sid=...`, `/api/frame?meta=1&sid=...`, `/api/remote/result?id=...&sid=...`).
 - API daftar sesi: `GET /api/sessions`.
-- Setiap perangkat kini membuat **SID unik permanen** (`<hostname>-<token12>` di
-  `device_id.txt`), sehingga dua laptop dengan **IP publik yang sama** tetap tampil sebagai
-  dua sesi terpisah di Multi Session.
+- Setiap perangkat membuat **SID unik permanen** deterministik (`<hostname>-<token12>` dari
+  Windows `MachineGuid`), sehingga dua laptop dengan **IP publik yang sama** tetap tampil
+  sebagai dua sesi terpisah di Multi Session dan satu laptop tidak dobel sesi/log saat
+  dijalankan dari folder berbeda.
 - Tombol **⛔ Closed Connection** pada tiap tile Multi Session menghentikan sesi dari jarak
   jauh: sirine/alarm dipaksa berhenti, inti keluar, watchdog/service berhenti, dan sesi
   langsung hilang dari Monitor Wall. Saat lockdown aktif, tombol stop sirine/volume biasa
@@ -302,7 +306,7 @@ Berkas siap pakai tersedia di folder [`release/`](release/):
   dan perintah turunkan/mute suara ditolak.
 - **Closed Connection**: satu-satunya cara remote menghentikan sesi; menulis `stop.flag`
   agar watchdog berhenti total lalu menghapus sesi dari server secara instan.
-- **Identitas perangkat**: `sid` unik `device_id.txt` dikirim di semua request relay
+- **Identitas perangkat**: `sid` deterministik (`MachineGuid`) dikirim di semua request relay
   (`/api/sync`, `/api/frame`, `/api/remote/result`) + `hostname` untuk label sesi.
 - **Tanpa popup console**: semua subprocess Windows (volume, kecerahan, wallpaper, sirine, dll.)
   berjalan dengan `CREATE_NO_WINDOW`.

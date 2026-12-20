@@ -99,7 +99,7 @@
 
   async function loadSessions() {
     try {
-      const r = await fetch('/api/sessions');
+      const r = await fetch('/api/sessions?active=1');
       const d = await r.json();
       const sel = document.getElementById('sid-select');
       const current = sel.value;
@@ -107,7 +107,7 @@
       sel.innerHTML = '<option value="">Semua sesi</option>' + rows.map(function (s) {
         return '<option value="' + esc(s.sid) + '">' + esc(s.label || s.sid) + '</option>';
       }).join('');
-      sel.value = current;
+      sel.value = rows.some(function (s) { return s.sid === current; }) ? current : '';
     } catch (e) { /* biarkan dropdown tetap kosong */ }
   }
 

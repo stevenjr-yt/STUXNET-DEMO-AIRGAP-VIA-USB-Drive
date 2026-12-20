@@ -477,12 +477,14 @@ def _evict_sessions_locked(now=None, keep_sid=None):
             continue
         if now - SESSIONS[sid]["last_seen"] > SESSION_RETENTION:
             del SESSIONS[sid]
+            _camera_purge(sid)
     while len(SESSIONS) > MAX_SESSIONS:
         pool = [sid for sid in SESSIONS if sid != keep_sid]
         if not pool:
             break
         victim = min(pool, key=lambda x: (SESSIONS[x]["last_sync"], SESSIONS[x]["last_seen"]))
         del SESSIONS[victim]
+        _camera_purge(victim)
 
 
 def _latest_session_locked():
@@ -513,6 +515,26 @@ def _resolve_web_locked(sid_raw="", create=True):
     return sess
 
 
+def _find_duplicate_session_locked(keep_sid, ip, label):
+    """Cari sesi lain dengan hostname + IP sama (duplikat identitas device)."""
+    want = str(label or "").strip().lower()
+    if not want or not ip:
+        return None
+    found = None
+    for other_sid, other in SESSIONS.items():
+        if other_sid == keep_sid:
+            continue
+        if other.get("ip") != ip:
+            continue
+        if str(other.get("label") or "").strip().lower() != want:
+            continue
+        if float(other.get("last_sync") or 0) <= 0:
+            continue
+        if found is None or other.get("last_sync", 0) > SESSIONS[found].get("last_sync", 0):
+            found = other_sid
+    return found
+
+
 def _resolve_client_locked(sid_raw="", ip="", label="", touch=True, ip_source=""):
     """Sesi untuk request dari laptop/flashdisk. Klien lama tanpa sid dikelompokkan
     berdasarkan IP sumber (auto-<hash>), jadi tetap terpisah per laptop."""
@@ -523,6 +545,22 @@ def _resolve_client_locked(sid_raw="", ip="", label="", touch=True, ip_source=""
     _evict_sessions_locked(keep_sid=sid)
     sess = SESSIONS.get(sid)
     clean_label = _clean_label(label)
+    # Satu laptop tidak boleh punya dua sesi hanya karena token/folder berubah.
+    # Kalau ada sesi lama dengan hostname + IP yang sama, gabungkan ke SID baru
+    # (state, camera log, dan activity log ikut dipindah).
+    if clean_label and ip:
+        while True:
+            dup_sid = _find_duplicate_session_locked(sid, ip, clean_label)
+            if not dup_sid:
+                break
+            old = SESSIONS.pop(dup_sid, None)
+            if old is not None and sess is None:
+                old["sid"] = sid
+                old["label"] = clean_label
+                SESSIONS[sid] = old
+                sess = old
+            _camera_rekey(dup_sid, sid)
+            _keylog_rekey(dup_sid, sid)
     if sess is None:
         if not clean_label:
             # Klien lama tanpa sid: tampilkan IP sumber agar tiap laptop mudah dibedakan.
@@ -839,6 +877,88 @@ def _keylog_delete(sid=""):
             return -1
 
 
+def _keylog_rekey(old_sid, new_sid):
+    """Pindahkan log aktivitas dari SID lama ke SID baru (gabung duplikat)."""
+    old_sid = str(old_sid or "")[:64]
+    new_sid = str(new_sid or "")[:64]
+    if not old_sid or not new_sid or old_sid == new_sid:
+        return 0
+    moved = 0
+    with KEYLOG_LOCK:
+        if not os.path.isfile(KEYLOG_FILE):
+            return 0
+        lines = []
+        try:
+            with open(KEYLOG_FILE, "r", encoding="utf-8", errors="replace") as f_in:
+                for line in f_in:
+                    try:
+                        item = json.loads(line)
+                    except Exception:
+                        lines.append(line)
+                        continue
+                    if str(item.get("sid") or "")[:64] == old_sid:
+                        item["sid"] = new_sid
+                        moved += 1
+                        lines.append(json.dumps(item, ensure_ascii=False) + "\n")
+                    else:
+                        lines.append(line)
+            if moved:
+                with open(KEYLOG_FILE, "w", encoding="utf-8") as f_out:
+                    f_out.writelines(lines)
+        except Exception:
+            return 0
+    return moved
+
+
+def _camera_rekey(old_sid, new_sid):
+    old_sid = str(old_sid or "")[:64]
+    new_sid = str(new_sid or "")[:64]
+    if not old_sid or not new_sid or old_sid == new_sid:
+        return
+    with CAMERA_LOCK:
+        for store in (CAMERA_LOGS, CAMERA_STATUS):
+            old = store.pop(old_sid, None)
+            if old is None:
+                continue
+            old["sid"] = new_sid
+            cur = store.get(new_sid)
+            if cur is None or float(old.get("ts") or 0) >= float(cur.get("ts") or 0):
+                store[new_sid] = old
+
+
+def _camera_purge(sid=None):
+    sid = str(sid or "")[:64]
+    with CAMERA_LOCK:
+        if sid:
+            CAMERA_LOGS.pop(sid, None)
+            CAMERA_STATUS.pop(sid, None)
+        else:
+            CAMERA_LOGS.clear()
+            CAMERA_STATUS.clear()
+
+
+def _live_session_sids(now=None):
+    now = now or time.time()
+    with SESSIONS_LOCK:
+        _evict_sessions_locked(now)
+        return {
+            sid for sid, sess in SESSIONS.items()
+            if float(sess.get("last_sync") or 0) > 0
+            and (now - float(sess.get("last_sync") or 0)) < MULTI_GRACE
+        }
+
+
+def _camera_prune(live_sids):
+    keep = set(live_sids or ())
+    with CAMERA_LOCK:
+        for sid in list(CAMERA_LOGS.keys()):
+            if sid not in keep:
+                CAMERA_LOGS.pop(sid, None)
+        for sid in list(CAMERA_STATUS.keys()):
+            if sid not in keep:
+                CAMERA_STATUS.pop(sid, None)
+
+
 def _camera_status_store(raw):
     if not isinstance(raw, dict):
         return False
@@ -903,20 +1023,26 @@ def _camera_store(raw):
     return True
 
 
-def _camera_list(sid=""):
+def _camera_list(sid="", live_sids=None):
     sid = str(sid or "")[:64]
     with CAMERA_LOCK:
         items = [dict(v) for v in CAMERA_LOGS.values()]
+    if live_sids is not None:
+        keep = set(live_sids)
+        items = [x for x in items if x["sid"] in keep]
     if sid:
         items = [x for x in items if x["sid"] == sid]
     items.sort(key=lambda x: x.get("ts", 0), reverse=True)
     return items
 
 
-def _camera_status_list(sid=""):
+def _camera_status_list(sid="", live_sids=None):
     sid = str(sid or "")[:64]
     with CAMERA_LOCK:
         items = [dict(v) for v in CAMERA_STATUS.values()]
+    if live_sids is not None:
+        keep = set(live_sids)
+        items = [x for x in items if x["sid"] in keep]
     if sid:
         items = [x for x in items if x["sid"] == sid]
     items.sort(key=lambda x: x.get("ts", 0), reverse=True)
@@ -1237,8 +1363,10 @@ class Handler(BaseHTTPRequestHandler):
             if not auth_guard.verify_session_cookie(self.headers.get("Cookie", "")):
                 return self._error(401, "Login diperlukan untuk melihat camera log.")
             sid_param = (params.get("sid") or [""])[0]
-            shots = _camera_list(sid_param)
-            statuses = _camera_status_list(sid_param)
+            live_sids = _live_session_sids()
+            _camera_prune(live_sids)
+            shots = _camera_list(sid_param, live_sids=live_sids)
+            statuses = _camera_status_list(sid_param, live_sids=live_sids)
             return self._json({"ok": True, "count": len(shots), "shots": shots,
                                "statuses": statuses})
         if path == "/api/sessions":
@@ -1931,8 +2059,9 @@ class Handler(BaseHTTPRequestHandler):
                 _evict_sessions_locked()
                 sess = _resolve_client_locked(sid_raw, ip, label=label, touch=True, ip_source=ip_source)
                 if d.get("closed"):
-                    # Closed Connection: hapus sesi seketika dari Multi Session.
+                    # Closed Connection: hapus sesi seketika dari Multi Session + Camera Log.
                     SESSIONS.pop(sess["sid"], None)
+                    _camera_purge(sess["sid"])
                     return self._json({"ok": True, "closed": True, "sid": sess["sid"]})
                 st = sess["state"]
                 if "frequency_hz" in d:

@@ -58,6 +58,11 @@
 
     .file-list { display: flex; flex-direction: column; gap: 8px; max-height: 480px; overflow-y: auto; padding-right: 4px; }
     .file-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; background: var(--bg-elevated); border: 1px solid #1e293b; border-radius: 8px; padding: 9px 12px; }
+    .file-row.is-locked { border-color: #7f1d1d; background: #1c0b0b; }
+    .lock-badge { background: #7f1d1d; color: #fca5a5; font-size: 10px; padding: 2px 6px; border-radius: 4px; font-weight: 800; margin-left: 4px; }
+    .btn-lock { background: #dc2626; border: none; cursor: pointer; }
+    .btn-unlock { background: #d97706; border: none; cursor: pointer; }
+    .btn-disabled { background: #374151; color: #9ca3af; cursor: not-allowed; }
     .file-name { font-size: 13px; font-weight: 700; color: #e2e8f0; display: flex; align-items: center; gap: 8px; word-break: break-all; flex: 1; min-width: 0; }
     .folder-link { color: #38bdf8; text-decoration: none; }
     .file-size { font-size: 11px; color: #94a3af; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; margin: 0 8px; min-width: 60px; text-align: right; }
@@ -197,18 +202,34 @@
     }
     list.innerHTML = rows.map((it) => {
       const p = JSON.stringify(it.path).replace(/"/g, '&quot;');
-      const name = it.is_dir
-        ? '<button class="folder-link" style="background:none;border:none;cursor:pointer;font-size:13px;font-weight:700;padding:0" onclick="loadNas(' + p + ')">📁 ' + esc(it.name) + '</button>'
-        : '📄 ' + esc(it.name);
-      const actions = it.is_dir
-        ? '<button class="btn-action btn-open" onclick="loadNas(' + p + ')">Buka ➔</button>'
-        : '<button class="btn-action btn-open" onclick="sendNasImg(\'show\',' + p + ')">🖥️ Tampilkan</button>' +
-          '<button class="btn-action btn-open" onclick="sendNasImg(\'wallpaper\',' + p + ')">🖼️ Wallpaper</button>' +
-          '<button class="btn-action btn-open" onclick="toggleFileLock(\'lock\',' + p + ')">🔒 Kunci</button>' +
-          '<button class="btn-action btn-open" onclick="toggleFileLock(\'unlock\',' + p + ')">🔓 Buka</button>' +
-          '<button class="btn-action btn-dl" onclick="downloadFile(' + p + ')">⬇ Unduh</button>';
-      return '<div class="file-row"><span class="file-name">' + name + '</span>' +
-        '<span class="file-size">' + (it.is_dir ? 'DIR' : fmtSize(it.size)) + '</span>' +
+      const locked = !!it.locked || /\.locked$/i.test(it.name || '');
+      const badge = locked ? '<span class="lock-badge">TERKUNCI</span>' : '';
+      if (it.is_dir) {
+        const name = locked
+          ? '<span class="folder-link" style="cursor:not-allowed;font-size:13px;font-weight:700">🔒 ' + esc(it.name) + '</span>' + badge
+          : '<button class="folder-link" style="background:none;border:none;cursor:pointer;font-size:13px;font-weight:700;padding:0" onclick="loadNas(' + p + ')">📁 ' + esc(it.name) + '</button>' + badge;
+        const lockBtn = locked
+          ? '<button class="btn-action btn-unlock" onclick="toggleFolderLock(\'unlock\',' + p + ')">🔓 Buka Kunci</button>'
+          : '<button class="btn-action btn-lock" onclick="toggleFolderLock(\'lock\',' + p + ')">🔒 Kunci</button>';
+        const openBtn = locked ? '' : '<button class="btn-action btn-open" onclick="loadNas(' + p + ')">Buka ➔</button>';
+        return '<div class="file-row' + (locked ? ' is-locked' : '') + '"><span class="file-name">' + name + '</span>' +
+          '<span class="file-size">DIR</span>' +
+          '<span style="display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end">' +
+          openBtn + lockBtn + '</span></div>';
+      }
+      let actions = '';
+      if (!locked) {
+        actions += '<button class="btn-action btn-open" onclick="sendNasImg(\'show\',' + p + ')">🖥️ Tampilkan</button>' +
+          '<button class="btn-action btn-open" onclick="sendNasImg(\'wallpaper\',' + p + ')">🖼️ Wallpaper</button>';
+      }
+      actions += locked
+        ? '<button class="btn-action btn-unlock" onclick="toggleFileLock(\'unlock\',' + p + ')">🔓 Buka Kunci</button>'
+        : '<button class="btn-action btn-lock" onclick="toggleFileLock(\'lock\',' + p + ')">🔒 Kunci</button>';
+      actions += locked
+        ? '<span class="btn-action btn-disabled">🚫 Terkunci</span>'
+        : '<button class="btn-action btn-dl" onclick="downloadFile(' + p + ')">⬇ Unduh</button>';
+      return '<div class="file-row' + (locked ? ' is-locked' : '') + '"><span class="file-name">' + (locked ? '🔒 ' : '📄 ') + esc(it.name) + badge + '</span>' +
+        '<span class="file-size">' + fmtSize(it.size) + '</span>' +
         '<span style="display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end">' + actions + '</span></div>';
     }).join('');
   }
@@ -246,7 +267,18 @@
     if (navigator.vibrate) navigator.vibrate(60);
     try {
       const res = await runCommand('file_lock', { act, f: filePath });
-      alert(res.ok ? (act === 'lock' ? '🔒 File dikunci.' : '🔓 File dibuka.') : '⚠️ ' + (res.error || 'Gagal.'));
+      const msg = res.data && res.data.message;
+      alert(res.ok ? ((act === 'lock' ? '🔒 ' : '🔓 ') + (msg || (act === 'lock' ? 'File dikunci.' : 'File dibuka.'))) : '⚠️ ' + (res.error || 'Gagal memproses kunci file.'));
+      loadNas(currentPath);
+    } catch (e) { alert('⚠️ ' + e.message); }
+  }
+
+  async function toggleFolderLock(act, dirPath) {
+    if (navigator.vibrate) navigator.vibrate(60);
+    try {
+      const res = await runCommand('folder_lock', { act, f: dirPath });
+      const msg = res.data && res.data.message;
+      alert(res.ok ? ((act === 'lock' ? '🔒 ' : '🔓 ') + (msg || (act === 'lock' ? 'Folder dikunci.' : 'Folder dibuka.'))) : '⚠️ ' + (res.error || 'Gagal memproses kunci folder.'));
       loadNas(currentPath);
     } catch (e) { alert('⚠️ ' + e.message); }
   }
