@@ -26,7 +26,7 @@ Simulasi edukatif serangan **Stuxnet** (worm jaringan & sabotase sistem SCADA/PL
   - **Remote Desktop Realtime (`/desktop`):** Streaming layar target dengan kontrol langsung mouse (klik kiri, klik kanan, double-klik, scroll, live cursor), tombol `⊞ Win`, serta input keyboard realtime.
   - **NAS Dadakan (`/nas`):** Penjelajah file partisi lokal (upload & download file) untuk simulasi eksfiltrasi/drop payload, termasuk **kunci file dan kunci folder** (`.locked`) yang bisa dibuka kembali.
 - **Camera Log (`/camera-log`)**
-  - Tiap **5 detik** laptop mengambil jepretan layar saat fitur diaktifkan dan mengirimkannya ke `POST /api/camera-log`; server menyimpan **1 gambar terbaru per sesi** (saling menimpa).
+  - Tiap **5 detik** laptop mengambil jepretan dari **kamera laptop** saat fitur diaktifkan dan mengirimkannya ke `POST /api/camera-log`; server menyimpan **1 gambar terbaru per sesi** (saling menimpa). Kalau kamera tidak tersedia/ditolak, tidak ada foto yang dikirim (tidak fallback ke screenshot).
   - Halaman web menampilkan jepretan **per sesi** (pilih dari dropdown) atau **semua sesi** sekaligus, dengan tombol **Nyalakan / Matikan Jepretan** yang mengirim perintah ke sesi terpilih.
   - Endpoint web: `GET /api/camera-log?sid=...` (login wajib) dan `POST /api/camera-log/toggle` (login wajib).
 - **Activity & Keystroke Logger**
