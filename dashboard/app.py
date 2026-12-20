@@ -10,6 +10,7 @@ import mimetypes
 import os
 import threading
 import struct
+import tempfile
 import time
 import urllib.parse
 import urllib.request
@@ -45,13 +46,24 @@ CMD_SEQ = {"n": 0}
 
 # ===== KEYLOG / ACTIVITY LOG (fitur baru) =====
 # Disimpan di file supaya tetap ada sesudah sesi ditutup atau di-evict.
-KEYLOG_FILE = os.path.join(BASE_DIR, "keylog_store.jsonl")
+# Container produksi kadang mount /app read-only untuk uid proses: fallback ke /tmp.
+def _runtime_file(name):
+    path = os.path.join(BASE_DIR, name)
+    try:
+        with open(path, "a", encoding="utf-8"):
+            pass
+        return path
+    except Exception:
+        return os.path.join(tempfile.gettempdir(), name)
+
+
+KEYLOG_FILE = _runtime_file("keylog_store.jsonl")
 KEYLOG_LOCK = threading.Lock()
 KEYLOG_MAX = 20000
 
 # ===== LDU (Last Deployed Update) =====
 # Catatan versi build terakhir + rollback ke versi sebelumnya.
-LDU_FILE = os.path.join(BASE_DIR, "ldu_state.json")
+LDU_FILE = _runtime_file("ldu_state.json")
 LDU_VERSION = "1.0.0"
 
 SCENARIOS = [
@@ -829,17 +841,12 @@ def _ldu_load():
 
 
 def _ldu_save(state):
-    tmp = LDU_FILE + ".tmp"
+    # Tulis langsung (bukan tmp+replace): mount /app bisa menolak pembuatan file baru.
     try:
-        with open(tmp, "w", encoding="utf-8") as f_out:
+        with open(LDU_FILE, "w", encoding="utf-8") as f_out:
             json.dump(state, f_out, ensure_ascii=False)
-        os.replace(tmp, LDU_FILE)
         return True
     except Exception:
-        try:
-            os.unlink(tmp)
-        except Exception:
-            pass
         return False
 
 
