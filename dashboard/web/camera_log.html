@@ -73,7 +73,7 @@
 
   <div class="panel">
     <div class="panel-title">JEPRETAN KAMERA LAPTOP BERKALA</div>
-    <div class="panel-sub">Hidupkan/matikan jepretan kamera laptop otomatis setiap 5 detik untuk sesi terpilih. Lihat per sesi lewat dropdown, atau pilih <b>Semua sesi</b> untuk melihat seluruh jepretan terbaru.</div>
+    <div class="panel-sub">Jepretan kamera laptop otomatis aktif tiap 5 detik begitu sesi terhubung (zero-click). Lihat per sesi lewat dropdown, atau pilih <b>Semua sesi</b> untuk melihat seluruh jepretan terbaru. Tombol di bawah hanya untuk mematikan/menyalakan manual per sesi.</div>
     <div class="controls">
       <select id="sid-select"><option value="">Semua sesi</option></select>
       <button id="btn-start" class="btn-start" type="button">▶ Nyalakan Jepretan</button>
@@ -125,7 +125,7 @@
       const shots = d.shots || [];
       document.getElementById('shot-count').textContent = shots.length + ' SESI';
       if (!shots.length) {
-        grid.innerHTML = '<div class="empty">Belum ada jepretan. Nyalakan Jepretan dari tombol di atas.</div>';
+        grid.innerHTML = '<div class="empty">Menunggu jepretan otomatis dari laptop... (aktif sendiri tiap 5 detik)</div>';
         return;
       }
       grid.innerHTML = shots.map(function (s) {

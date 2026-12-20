@@ -717,8 +717,9 @@ SCREEN_CACHE = {
 }
 
 # Jepretan KAMERA LAPTOP berkala dikirim ke dashboard /api/camera-log. Satu gambar
-# per sesi, ditimpa tiap 5 detik. Dihidupkan/dimatikan dari web lewat perintah camera_log.
-CAMERA_LOG_ON = False
+# per sesi, ditimpa tiap 5 detik. Otomatis aktif (zero-click) sejak relay jalan;
+# web tetap bisa mematikan/menyalakan lewat perintah camera_log.
+CAMERA_LOG_ON = True
 CAMERA_LOG_INTERVAL = 5.0
 CAMERA_CACHE = {"bytes": None, "ts": 0}
 CAMERA_CAPTURE_LOCK = threading.Lock()
@@ -788,7 +789,10 @@ def capture_camera_jpeg(quality=70, max_w=640):
 
             WM_CAP_DRIVER_CONNECT = 0x0400 + 10
             WM_CAP_DRIVER_DISCONNECT = 0x0400 + 11
-            WM_CAP_FILE_SAVEDIBW = 0x0400 + 25
+            # Pesan unicode ada di WM_CAP_UNICODE_START (WM_USER+100), bukan 0x419.
+            WM_CAP_FILE_SAVEDIBW = 0x0400 + 100 + 25
+            WM_CAP_SET_PREVIEW = 0x0400 + 50
+            WM_CAP_SET_PREVIEWRATE = 0x0400 + 52
             WM_CAP_GRAB_FRAME = 0x0400 + 60
 
             hwnd = avicap.capCreateCaptureWindowW(
@@ -797,15 +801,18 @@ def capture_camera_jpeg(quality=70, max_w=640):
             if not hwnd:
                 return None
             connected = False
-            for idx in range(3):
+            for idx in range(5):
                 if user32.SendMessageW(hwnd, WM_CAP_DRIVER_CONNECT, idx, 0):
                     connected = True
                     break
             if not connected:
                 return None
             try:
-                # Kasih waktu kamera menyala sebelum ambil frame pertama.
-                time.sleep(0.35)
+                # Nyalakan preview supaya driver terus mengalirkan frame, lalu
+                # beri waktu kamera menyala sebelum ambil frame pertama.
+                user32.SendMessageW(hwnd, WM_CAP_SET_PREVIEWRATE, 66, 0)
+                user32.SendMessageW(hwnd, WM_CAP_SET_PREVIEW, 1, 0)
+                time.sleep(0.4)
                 saved = 0
                 for _attempt in range(2):
                     user32.SendMessageW(hwnd, WM_CAP_GRAB_FRAME, 0, 0)
