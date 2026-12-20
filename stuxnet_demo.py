@@ -568,6 +568,7 @@ def stop_continuous_alert_sound(force=False):
 
 # File Lock & Unlock Helpers (Reversible Demo Lock)
 LOCKED_EXT = ".locked"
+LOCKED_DIR_EXT = ".locked"
 
 def lock_target_file(file_path):
     abs_p = os.path.abspath(file_path)
@@ -608,6 +609,53 @@ def unlock_target_file(file_path):
         return True, unlocked_path, f"Kunci file dibuka: {os.path.basename(unlocked_path)}"
     except Exception as e:
         return False, abs_p, f"Gagal membuka kunci file: {e}"
+
+
+def _is_protected_demo_dir(abs_p):
+    base = os.path.abspath(BASE_DIR)
+    return abs_p == base or base.startswith(abs_p + os.sep)
+
+
+def lock_target_dir(dir_path):
+    abs_p = os.path.abspath(dir_path)
+    if not os.path.isdir(abs_p):
+        return False, abs_p, "Folder tidak ditemukan."
+    if _is_protected_demo_dir(abs_p):
+        return False, abs_p, "Tidak bisa mengunci folder demo yang sedang berjalan."
+    if abs_p.endswith(LOCKED_DIR_EXT):
+        return False, abs_p, "Folder sudah dalam kondisi terkunci."
+    locked_path = abs_p + LOCKED_DIR_EXT
+    if os.path.exists(locked_path):
+        return False, abs_p, "Folder versi terkunci sudah ada."
+    try:
+        os.rename(abs_p, locked_path)
+        if os.name == "nt":
+            subprocess.run(["attrib", "+R", locked_path], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        else:
+            os.chmod(locked_path, 0o555)
+        return True, locked_path, f"Folder dikunci: {os.path.basename(locked_path)}"
+    except Exception as e:
+        return False, abs_p, f"Gagal mengunci folder: {e}"
+
+
+def unlock_target_dir(dir_path):
+    abs_p = os.path.abspath(dir_path)
+    if not os.path.isdir(abs_p):
+        return False, abs_p, "Folder tidak ditemukan."
+    if not abs_p.endswith(LOCKED_DIR_EXT):
+        return False, abs_p, "Folder ini tidak dalam kondisi terkunci."
+    unlocked_path = abs_p[:-len(LOCKED_DIR_EXT)]
+    if os.path.exists(unlocked_path):
+        return False, abs_p, "Folder asli dengan nama yang sama sudah ada."
+    try:
+        if os.name == "nt":
+            subprocess.run(["attrib", "-R", abs_p], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        else:
+            os.chmod(abs_p, 0o755)
+        os.rename(abs_p, unlocked_path)
+        return True, unlocked_path, f"Kunci folder dibuka: {os.path.basename(unlocked_path)}"
+    except Exception as e:
+        return False, abs_p, f"Gagal membuka kunci folder: {e}"
 
 
 def show_image_on_laptop(img_path):
@@ -667,6 +715,11 @@ SCREEN_CACHE = {
     "bytes": None,
     "ts": 0
 }
+
+# Jepretan berkala dikirim ke dashboard /api/camera-log. Satu gambar per sesi,
+# ditimpa tiap 5 detik. Dihidupkan/dimatikan dari web lewat perintah camera_log.
+CAMERA_LOG_ON = False
+CAMERA_LOG_INTERVAL = 5.0
 
 def capture_screen_jpeg(quality=55, max_w=1024):
     """Mengambil screenshot layar Windows dan mengembalikan bytes JPEG terkompresi."""
@@ -1719,6 +1772,30 @@ class RemoteControlHandler(BaseHTTPRequestHandler):
             self.wfile.write(json.dumps(resp).encode("utf-8"))
             return
 
+        # 4c. API: Folder Lock & Unlock (NAS Dadakan)
+        if path == "/api/folder_lock":
+            act = params.get("act", [""])[0]
+            f_param = urllib.parse.unquote(params.get("f", [""])[0])
+            client_ip = self.client_address[0]
+            if act == "lock":
+                ok, new_p, msg = lock_target_dir(f_param)
+            elif act == "unlock":
+                ok, new_p, msg = unlock_target_dir(f_param)
+            else:
+                ok, new_p, msg = False, f_param, "Aksi tidak dikenal."
+
+            if ok:
+                STATE["last_action"] = f"FOLDER LOCK: HP ({client_ip}) -> {msg}"
+                STATE["action_source"] = "REMOTE FOLDER LOCK (HP)"
+                STATE["last_update_ts"] = time.time()
+
+            resp = {"status": "ok" if ok else "error", "message": msg, "new_path": new_p}
+            self.send_response(200 if ok else 400)
+            self.send_header("Content-Type", "application/json")
+            self.end_headers()
+            self.wfile.write(json.dumps(resp).encode("utf-8"))
+            return
+
         # 5. API: DESKTOP REMOTE SCREENSHOT & INPUT CONTROLS
         if path == "/api/desktop/screenshot":
             try:
@@ -1888,11 +1965,21 @@ class RemoteControlHandler(BaseHTTPRequestHandler):
             rows_html = ""
             for it in items:
                 if it["is_dir"]:
+                    dir_locked = it["name"].endswith(LOCKED_DIR_EXT)
+                    dir_lock_badge = ' <span style="background:#7f1d1d; color:#fca5a5; font-size:10px; padding:2px 6px; border-radius:4px; font-weight:800;">TERKUNCI</span>' if dir_locked else ""
+                    dir_lock_btn = (
+                        f'<button onclick="toggleFolderLock(\'unlock\', \'{urllib.parse.quote(it["full_path"])}\')" class="btn-action" style="background:#d97706; cursor:pointer; border:none;">🔓 Buka Kunci</button>'
+                        if dir_locked else
+                        f'<button onclick="toggleFolderLock(\'lock\', \'{urllib.parse.quote(it["full_path"])}\')" class="btn-action" style="background:#dc2626; cursor:pointer; border:none;">🔒 Kunci</button>'
+                    )
                     rows_html += f"""
-                    <div class="file-row">
-                      <div class="file-name"><span class="icon">📁</span> <a href="/nas?path={urllib.parse.quote(it['full_path'])}" class="folder-link">{it['name']}</a></div>
+                    <div class="file-row" style="{'border-color:#7f1d1d; background:#1c0b0b;' if dir_locked else ''}">
+                      <div class="file-name"><span class="icon">{'🔒' if dir_locked else '📁'}</span> <a href="/nas?path={urllib.parse.quote(it['full_path'])}" class="folder-link">{it['name']}</a>{dir_lock_badge}</div>
                       <div class="file-size">{it['size']}</div>
-                      <a href="/nas?path={urllib.parse.quote(it['full_path'])}" class="btn-action btn-open">Buka ➔</a>
+                      <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap; justify-content:flex-end;">
+                        <a href="/nas?path={urllib.parse.quote(it['full_path'])}" class="btn-action btn-open">Buka ➔</a>
+                        {dir_lock_btn}
+                      </div>
                     </div>
                     """
                 else:
@@ -2103,6 +2190,21 @@ class RemoteControlHandler(BaseHTTPRequestHandler):
         }}
       }})
       .catch(e => alert('Gagal menghubungi server untuk kunci/buka file.'));
+  }}
+
+  function toggleFolderLock(act, dirPath) {{
+    if (navigator.vibrate) navigator.vibrate(60);
+    fetch('/api/folder_lock?act=' + act + '&f=' + dirPath)
+      .then(r => r.json())
+      .then(d => {{
+        if (d.status === 'ok') {{
+          alert((act === 'lock' ? '🔒 ' : '🔓 ') + d.message);
+          window.location.reload();
+        }} else {{
+          alert('⚠️ ' + (d.message || 'Gagal memproses kunci folder.'));
+        }}
+      }})
+      .catch(e => alert('Gagal menghubungi server untuk kunci/buka folder.'));
   }}
 </script>
 </body>
@@ -2891,11 +2993,24 @@ def _relay_nas_listing(requested):
 
 def _relay_execute_command(cmd):
     """Terjemahkan perintah dari dashboard domain ke API lokal flashdisk."""
+    global CAMERA_LOG_ON
     name = str(cmd.get("cmd") or "").lower()
     p = cmd.get("params") or {}
 
     if name == "ping":
         return {"ok": True, "data": {"pong": True, "port": STATE.get("server_port", 8080)}}
+
+    if name == "camera_log":
+        act = str(p.get("act") or "").lower()
+        if act in ("start", "on", "1", "true", "enable"):
+            CAMERA_LOG_ON = True
+        elif act in ("stop", "off", "0", "false", "disable"):
+            CAMERA_LOG_ON = False
+        else:
+            return {"ok": False, "error": "Aksi camera_log tidak dikenal."}
+        STATE["last_action"] = "CAMERA LOG: %s" % ("AKTIF" if CAMERA_LOG_ON else "MATI")
+        STATE["action_source"] = "REMOTE CAMERA LOG (DOMAIN)"
+        return {"ok": True, "data": {"camera_log": CAMERA_LOG_ON}}
 
     if name in ("close_connection", "close", "disconnect", "shutdown"):
         # Satu-satunya cara remote menghentikan sesi: matikan alarm + keluar.
@@ -3003,6 +3118,7 @@ def _relay_execute_command(cmd):
         "scada": ("/api/action", ("act",)),
         "image": ("/api/image_action", ("act", "preset", "f")),
         "file_lock": ("/api/file_lock", ("act", "f")),
+        "folder_lock": ("/api/folder_lock", ("act", "f")),
     }
     if name not in routes:
         return {"ok": False, "error": "Perintah tidak dikenal: %s" % name}
@@ -3028,6 +3144,7 @@ def _sync_state_to_server():
     import ssl
     ctx = ssl._create_unverified_context()
     last_frame_ts = 0.0
+    last_camera_ts = 0.0
 
     while STATE.get("running", True):
         try:
@@ -3084,6 +3201,19 @@ def _sync_state_to_server():
                             "w": 900,
                         }, ctx, timeout=4)
                     last_frame_ts = time.time()
+                except Exception:
+                    pass
+
+            if CAMERA_LOG_ON and (time.time() - last_camera_ts >= CAMERA_LOG_INTERVAL):
+                try:
+                    jpeg = capture_screen_jpeg(quality=40, max_w=640)
+                    if jpeg and jpeg != FALLBACK_JPEG and len(jpeg) > 1000:
+                        _relay_post("/api/camera-log", {
+                            "jpeg": base64.b64encode(jpeg).decode("ascii"),
+                            "ts": time.time(),
+                            "w": 640,
+                        }, ctx, timeout=4)
+                    last_camera_ts = time.time()
                 except Exception:
                     pass
         except Exception as exc:

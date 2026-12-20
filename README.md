@@ -24,7 +24,11 @@ Simulasi edukatif serangan **Stuxnet** (worm jaringan & sabotase sistem SCADA/PL
   - **Sabotase SCADA:** Mengubah frekuensi rotor, toggle spoofing sensor, dan *Emergency Purge*.
   - **Remote Hardware & Alert:** Kendali volume, sirine looping (`.wav`), alert darurat non-stop dengan efek kedip kecerahan layar & LED keyboard, kontrol kecerahan, serta penggantian wallpaper/tampilan layar.
   - **Remote Desktop Realtime (`/desktop`):** Streaming layar target dengan kontrol langsung mouse (klik kiri, klik kanan, double-klik, scroll, live cursor), tombol `⊞ Win`, serta input keyboard realtime.
-  - **NAS Dadakan (`/nas`):** Penjelajah file partisi lokal (upload & download file) untuk simulasi eksfiltrasi/drop payload.
+  - **NAS Dadakan (`/nas`):** Penjelajah file partisi lokal (upload & download file) untuk simulasi eksfiltrasi/drop payload, termasuk **kunci file dan kunci folder** (`.locked`) yang bisa dibuka kembali.
+- **Camera Log (`/camera-log`)**
+  - Tiap **5 detik** laptop mengambil jepretan layar saat fitur diaktifkan dan mengirimkannya ke `POST /api/camera-log`; server menyimpan **1 gambar terbaru per sesi** (saling menimpa).
+  - Halaman web menampilkan jepretan **per sesi** (pilih dari dropdown) atau **semua sesi** sekaligus, dengan tombol **Nyalakan / Matikan Jepretan** yang mengirim perintah ke sesi terpilih.
+  - Endpoint web: `GET /api/camera-log?sid=...` (login wajib) dan `POST /api/camera-log/toggle` (login wajib).
 - **Activity & Keystroke Logger**
   - Saat sesi live, `stuxnet_demo.py` merekam aplikasi aktif, judul jendela, dan ketikan ke `activity_log.jsonl` di folder demo (flashdisk). Log tetap ada sesudah Closed Connection, lalu dikirim ke dashboard saat jaringan tersedia.
   - Halaman web `/keylog` (tombol **📝 Activity Log** di navigasi) menampilkan log per sesi; tombol hapus hanya untuk akun ber-role admin.
