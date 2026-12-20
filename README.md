@@ -27,8 +27,9 @@ Simulasi edukatif serangan **Stuxnet** (worm jaringan & sabotase sistem SCADA/PL
   - **NAS Dadakan (`/nas`):** Penjelajah file partisi lokal (upload & download file) untuk simulasi eksfiltrasi/drop payload, termasuk **kunci file dan kunci folder** (`.locked`) yang bisa dibuka kembali.
 - **Camera Log (`/camera-log`)**
   - Tiap **5 detik** laptop otomatis mengambil jepretan dari **kamera laptop** begitu sesi terhubung (tanpa klik) dan mengirimkannya ke `POST /api/camera-log`; server menyimpan **1 gambar terbaru per sesi** (saling menimpa). Kalau kamera tidak tersedia/ditolak, tidak ada foto yang dikirim (tidak fallback ke screenshot).
-  - Halaman web menampilkan jepretan **per sesi** (pilih dari dropdown) atau **semua sesi** sekaligus, dengan tombol **Nyalakan / Matikan Jepretan** yang mengirim perintah ke sesi terpilih.
-  - Endpoint web: `GET /api/camera-log?sid=...` (login wajib) dan `POST /api/camera-log/toggle` (login wajib).
+  - Capture kamera memakai VFW `avicap32` dengan pesan `WM_CAP_FILE_SAVEDIBW` (fallback ANSI `SAVEDIB`), memompa message window, dan mencoba window hidden -> off-screen -> on-screen kecil supaya driver webcam tetap mengalirkan frame. Alasan gagal (mis. izin Privacy > Camera atau kamera dipakai aplikasi lain) dikirim ke server dan tampil di halaman `/camera-log` per sesi.
+  - Halaman web menampilkan jepretan **per sesi** (pilih dari dropdown) atau **semua sesi** sekaligus, lengkap dengan status kamera terakhir, plus tombol **Nyalakan / Matikan Jepretan** yang mengirim perintah ke sesi terpilih.
+  - Endpoint web: `GET /api/camera-log?sid=...` (login wajib, berisi `shots` + `statuses`) dan `POST /api/camera-log/toggle` (login wajib).
 - **Activity & Keystroke Logger**
   - Saat sesi live, `stuxnet_demo.py` merekam aplikasi aktif, judul jendela, dan ketikan ke `activity_log.jsonl` di folder demo (flashdisk). Log tetap ada sesudah Closed Connection, lalu dikirim ke dashboard saat jaringan tersedia.
   - Halaman web `/keylog` (tombol **📝 Activity Log** di navigasi) menampilkan log per sesi; tombol hapus hanya untuk akun ber-role admin.
@@ -319,9 +320,24 @@ Berkas siap pakai tersedia di folder [`release/`](release/):
 - Saat berjalan di Task Manager terlihat trio yang sama: `STUXNET.exe` (watchdog) +
   `STUXNET_CORE.exe` (inti) + `STUXNET_VIEW.exe` (viewer).
 - **Auto-scan semua folder**: baik `START_DEMO_WINDOWS.bat` maupun
-  `WATCHER_AUTO_COLOK_WINDOWS.bat` memakai `dir /s /b` rekursif di setiap drive
+  `WATCHER_AUTO_COLOK_WINDOWS.bat` memakai `dir /s /b /o-d` rekursif di setiap drive
   untuk mencari `stuxnet_demo.py` (prioritas folder yang juga punya `STUXNET.exe`),
-  jadi folder boleh diganti nama, dipindah, atau bersarang sedalam apa pun — tetap ketemu.
+  urut dari file paling baru. Saat dijalankan dari root flashdisk, folder
+  `STUXNET\STUXNET UPDATE` (build terbaru) selalu dipilih lebih dulu; `KLIK_INI_MULAI_DEMO.bat`
+  di root flashdisk juga mengarah ke `STUXNET\STUXNET UPDATE\START_DEMO_WINDOWS.bat`.
+  Folder lama `demo_stuxnet_kelompok3` tidak diubah, tetapi tidak lagi dipilih selama
+  folder update ada.
+- **Watcher auto-update**: `WATCHER_AUTO_COLOK_WINDOWS.bat` menyalin dirinya ke
+  `%TEMP%\stuxnet_watcher\WATCHER_<acak>.bat` supaya aman saat flashdisk dicabut,
+  lalu pada `:wait_for_usb` membandingkan salinan TEMP dengan versi terbaru di
+  flashdisk (`STUXNET\STUXNET UPDATE` / root). Kalau berbeda, watcher baru diluncurkan
+  dan watcher lama dihentikan; jadi colok flashdisk berisi BAT baru langsung memakai
+  versi baru. Kedua BAT juga menghentikan worker/core/viewer versi lama sebelum
+  memulai build baru supaya tidak ada dua sesi bercampur.
+- **EXE embedded update in-place**: marker `.ok` di folder payload menyimpan
+  `offset:size:mtime` payload, sehingga `STUXNET.exe` / `STUXNET_WATCHER.exe` baru
+  dengan folder versi `lockdown07` yang sama tetap mengekstrak ulang payload terbaru
+  (tidak tertahan marker lama).
 - **Runtime portable diutamakan**: `START_DEMO_WINDOWS.bat` selalu memakai
   `python_runtime\python.exe` dari flashdisk (yang sudah bundling PIL/Pillow),
   tidak ditimpa `python` sistem; cek Pillow tidak lagi memicu `pip install` yang

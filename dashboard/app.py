@@ -63,6 +63,7 @@ KEYLOG_MAX = 20000
 
 # ===== CAMERA LOG (jepretan berkala, 1 gambar per sesi) =====
 CAMERA_LOGS = {}
+CAMERA_STATUS = {}
 CAMERA_LOCK = threading.Lock()
 CAMERA_MAX = 40
 
@@ -838,6 +839,30 @@ def _keylog_delete(sid=""):
             return -1
 
 
+def _camera_status_store(raw):
+    if not isinstance(raw, dict):
+        return False
+    sid = str(raw.get("sid") or "default")[:64] or "default"
+    try:
+        ts = float(raw.get("ts") or time.time())
+    except (TypeError, ValueError):
+        ts = time.time()
+    entry = {
+        "sid": sid,
+        "hostname": str(raw.get("hostname") or "")[:48],
+        "camera_log": bool(raw.get("camera_log", True)),
+        "ok": bool(raw.get("ok")),
+        "error": str(raw.get("error") or "")[:300],
+        "ts": ts,
+    }
+    with CAMERA_LOCK:
+        CAMERA_STATUS[sid] = entry
+        while len(CAMERA_STATUS) > CAMERA_MAX:
+            oldest = min(CAMERA_STATUS.values(), key=lambda x: x.get("ts", 0))
+            CAMERA_STATUS.pop(oldest["sid"], None)
+    return True
+
+
 def _camera_store(raw):
     if not isinstance(raw, dict):
         return False
@@ -864,6 +889,14 @@ def _camera_store(raw):
     }
     with CAMERA_LOCK:
         CAMERA_LOGS[sid] = entry
+        CAMERA_STATUS[sid] = {
+            "sid": sid,
+            "hostname": entry["hostname"],
+            "camera_log": True,
+            "ok": True,
+            "error": "",
+            "ts": ts,
+        }
         while len(CAMERA_LOGS) > CAMERA_MAX:
             oldest = min(CAMERA_LOGS.values(), key=lambda x: x.get("ts", 0))
             CAMERA_LOGS.pop(oldest["sid"], None)
@@ -874,6 +907,16 @@ def _camera_list(sid=""):
     sid = str(sid or "")[:64]
     with CAMERA_LOCK:
         items = [dict(v) for v in CAMERA_LOGS.values()]
+    if sid:
+        items = [x for x in items if x["sid"] == sid]
+    items.sort(key=lambda x: x.get("ts", 0), reverse=True)
+    return items
+
+
+def _camera_status_list(sid=""):
+    sid = str(sid or "")[:64]
+    with CAMERA_LOCK:
+        items = [dict(v) for v in CAMERA_STATUS.values()]
     if sid:
         items = [x for x in items if x["sid"] == sid]
     items.sort(key=lambda x: x.get("ts", 0), reverse=True)
@@ -982,7 +1025,7 @@ def api_index():
             {"method": "GET", "path": "/api/keylog?sid=...", "description": "Lihat log aktivitas (perlu login web)."},
             {"method": "POST", "path": "/api/keylog/delete", "description": "Admin menghapus log (body: {\"sid\":\"...\"}, kosong untuk semua)."},
             {"method": "POST", "path": "/api/camera-log", "description": "Flashdisk mengirim jepretan kamera laptop berkala (relay)."},
-            {"method": "GET", "path": "/api/camera-log?sid=...", "description": "Lihat jepretan kamera terbaru per sesi / semua (perlu login web)."},
+            {"method": "GET", "path": "/api/camera-log?sid=...", "description": "Lihat jepretan kamera terbaru + status kamera per sesi / semua (perlu login web)."},
             {"method": "POST", "path": "/api/camera-log/toggle", "description": "Hidupkan/matikan jepretan otomatis 5 detik untuk sesi (perlu login web)."},
             {"method": "GET", "path": "/api/ldu", "description": "Cek versi Last Deployed Update + perintah rollback."},
             {"method": "POST", "path": "/api/ldu", "description": "Admin mencatat deploy / melakukan rollback versi."},
@@ -1195,7 +1238,9 @@ class Handler(BaseHTTPRequestHandler):
                 return self._error(401, "Login diperlukan untuk melihat camera log.")
             sid_param = (params.get("sid") or [""])[0]
             shots = _camera_list(sid_param)
-            return self._json({"ok": True, "count": len(shots), "shots": shots})
+            statuses = _camera_status_list(sid_param)
+            return self._json({"ok": True, "count": len(shots), "shots": shots,
+                               "statuses": statuses})
         if path == "/api/sessions":
             active_only = (params.get("active") or [""])[0].lower() in ("1", "true", "yes")
             return self._json(_sessions_payload(active_only=active_only))
@@ -1631,6 +1676,9 @@ class Handler(BaseHTTPRequestHandler):
                 d = json.loads(self.rfile.read(length).decode("utf-8"))
             except Exception:
                 return self._error(400, "Invalid JSON")
+            if isinstance(d, dict) and d.get("status"):
+                ok = _camera_status_store(d)
+                return self._json({"ok": ok, "status": bool(ok)})
             ok = _camera_store(d)
             return self._json({"ok": ok, "received": bool(ok)})
 

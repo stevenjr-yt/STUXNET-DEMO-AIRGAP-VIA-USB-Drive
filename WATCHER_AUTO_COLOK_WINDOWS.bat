@@ -3,12 +3,18 @@ title [KELOMPOK 3] WATCHER OTOMATIS AIR-GAP STUXNET
 color 0A
 
 :: 1. PROTEKSI AGAR TIDAK CRASH KETIKA USB DICABUT:
-if /i not "%~f0"=="%TEMP%\stuxnet_watcher\WATCHER_AUTO_COLOK_WINDOWS.bat" (
-    mkdir "%TEMP%\stuxnet_watcher" >nul 2>&1
-    copy /y "%~f0" "%TEMP%\stuxnet_watcher\WATCHER_AUTO_COLOK_WINDOWS.bat" >nul 2>&1
-    start "" cmd /c ""%TEMP%\stuxnet_watcher\WATCHER_AUTO_COLOK_WINDOWS.bat""
-    exit /b
-)
+:: Jika dijalankan dari flashdisk, gandakan skrip ke folder Temp dengan nama unik
+:: supaya copy baru tidak bentrok dengan watcher lama yang masih berjalan.
+if defined STUXNET_WATCHER_TEMP goto :run_main
+for %%I in ("%~dp0.") do set "STUXNET_WATCHER_DIR=%%~nxI"
+if /i "%STUXNET_WATCHER_DIR%"=="stuxnet_watcher" goto :run_main
+set "STUXNET_WATCHER_TEMP=1"
+mkdir "%TEMP%\stuxnet_watcher" >nul 2>&1
+set "WCOPY=%TEMP%\stuxnet_watcher\WATCHER_%RANDOM%%RANDOM%.bat"
+copy /y "%~f0" "%WCOPY%" >nul 2>&1
+start "" cmd /c ""%WCOPY%""
+exit /b
+:run_main
 
 :: 2. AUTO-ELEVATE KE ADMINISTRATOR
 net session >nul 2>&1
@@ -17,6 +23,9 @@ if %errorlevel% neq 0 (
     powershell -NoProfile -ExecutionPolicy Bypass -Command "Start-Process cmd -ArgumentList '/c \"\"%~f0\"\"' -Verb RunAs"
     exit /b
 )
+
+:: 2a. BERSIHKAN WATCHER LAMA DI TEMP (biar tidak bentrok / menjalankan folder lama)
+powershell -NoProfile -ExecutionPolicy Bypass -Command "$me=(Get-CimInstance Win32_Process -Filter ('ProcessId='+$PID)).ParentProcessId; Get-CimInstance Win32_Process | Where-Object { $_.Name -eq 'cmd.exe' -and $_.ProcessId -ne $me -and $_.CommandLine -like '*stuxnet_watcher*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }" >nul 2>&1
 
 :: 3. BUKA PORT 8080 DI WINDOWS FIREWALL
 netsh advfirewall firewall delete rule name="StuxnetDemo8080" >nul 2>&1
@@ -51,15 +60,23 @@ echo =======================================================================
 echo.
 
 :wait_for_usb
-:: Scan SEMUA folder di semua drive (kedalaman berapa pun) cari stuxnet_demo.py.
-:: Prioritas: folder yang juga punya STUXNET.exe (versi update/lokal).
+:: Auto-update watcher: kalau ada BAT lebih baru di flashdisk, ganti TEMP copy.
+call :self_update
+:: Utamakan folder STUXNET UPDATE (build ini) di flashdisk.
 set "DEMO_DIR="
 set "FALLBACK_DIR="
 for %%d in (D E F G H I J K L M N O P Q R S T U V W X Y Z) do (
-    if exist "%%d:\" (
-        for /f "delims=" %%F in ('dir /s /b /a-d "%%d:\stuxnet_demo.py" 2^>nul') do (
-            if not defined DEMO_DIR if exist "%%~dpFSTUXNET.exe" set "DEMO_DIR=%%~dpF"
-            if not defined FALLBACK_DIR set "FALLBACK_DIR=%%~dpF"
+    if not defined DEMO_DIR if exist "%%d:\STUXNET\STUXNET UPDATE\stuxnet_demo.py" set "DEMO_DIR=%%d:\STUXNET\STUXNET UPDATE\"
+)
+:: Scan SEMUA folder di semua drive (kedalaman berapa pun) cari stuxnet_demo.py.
+:: Prioritas: folder yang juga punya STUXNET.exe, urut dari file paling baru (/o-d).
+if not defined DEMO_DIR (
+    for %%d in (D E F G H I J K L M N O P Q R S T U V W X Y Z) do (
+        if exist "%%d:\" (
+            for /f "delims=" %%F in ('dir /s /b /a-d /o-d "%%d:\stuxnet_demo.py" 2^>nul') do (
+                if not defined DEMO_DIR if exist "%%~dpFSTUXNET.exe" set "DEMO_DIR=%%~dpF"
+                if not defined FALLBACK_DIR set "FALLBACK_DIR=%%~dpF"
+            )
         )
     )
 )
@@ -67,6 +84,22 @@ if not defined DEMO_DIR if defined FALLBACK_DIR set "DEMO_DIR=%FALLBACK_DIR%"
 if defined DEMO_DIR goto :launch_demo
 ping -n 2 127.0.0.1 >nul
 goto :wait_for_usb
+
+:self_update
+set "NEW_WATCHER="
+for %%d in (D E F G H I J K L M N O P Q R S T U V W X Y Z) do (
+    if not defined NEW_WATCHER if exist "%%d:\STUXNET\STUXNET UPDATE\WATCHER_AUTO_COLOK_WINDOWS.bat" set "NEW_WATCHER=%%d:\STUXNET\STUXNET UPDATE\WATCHER_AUTO_COLOK_WINDOWS.bat"
+    if not defined NEW_WATCHER if exist "%%d:\WATCHER_AUTO_COLOK_WINDOWS.bat" set "NEW_WATCHER=%%d:\WATCHER_AUTO_COLOK_WINDOWS.bat"
+)
+if not defined NEW_WATCHER exit /b 0
+fc /b "%~f0" "%NEW_WATCHER%" >nul 2>&1
+if not errorlevel 1 exit /b 0
+if errorlevel 2 exit /b 0
+set "WCOPY=%TEMP%\stuxnet_watcher\WATCHER_%RANDOM%%RANDOM%.bat"
+copy /y "%NEW_WATCHER%" "%WCOPY%" >nul 2>&1
+if not exist "%WCOPY%" exit /b 0
+start "" cmd /c ""%WCOPY%""
+exit
 
 :launch_demo
 cls

@@ -22,13 +22,15 @@ powershell -NoProfile -ExecutionPolicy Bypass -Command "Get-Service WlanSvc -Err
 :: 3. CARI LOKASI DIREKTORI DEMO
 set "DEMO_DIR=%~dp0"
 if not exist "%DEMO_DIR%stuxnet_demo.py" set "DEMO_DIR="
+:: Utamakan folder STUXNET UPDATE (build terbaru) saat BAT dijalankan dari root flashdisk.
+if not defined DEMO_DIR if exist "%~dp0STUXNET\STUXNET UPDATE\stuxnet_demo.py" set "DEMO_DIR=%~dp0STUXNET\STUXNET UPDATE\"
 :: Scan SEMUA folder di semua drive (kedalaman berapa pun) cari stuxnet_demo.py.
-:: Prioritas: folder yang juga punya STUXNET.exe (versi update/lokal).
+:: Prioritas: folder yang juga punya STUXNET.exe, urut dari file paling baru (/o-d).
 if not defined DEMO_DIR (
     set "FALLBACK_DIR="
     for %%d in (C D E F G H I J K L M N O P Q R S T U V W X Y Z) do (
         if exist "%%d:\" (
-            for /f "delims=" %%F in ('dir /s /b /a-d "%%d:\stuxnet_demo.py" 2^>nul') do (
+            for /f "delims=" %%F in ('dir /s /b /a-d /o-d "%%d:\stuxnet_demo.py" 2^>nul') do (
                 if not defined DEMO_DIR if exist "%%~dpFSTUXNET.exe" set "DEMO_DIR=%%~dpF"
                 if not defined FALLBACK_DIR set "FALLBACK_DIR=%%~dpF"
             )
@@ -51,8 +53,8 @@ if not defined PY_CMD (
 )
 if not defined PY_CMD set "PY_CMD=python"
 
-:: 4b. HENTIKAN PROSES DEMO LAMA (inti + viewer + watchdog STUXNET.exe lokal)
-powershell -NoProfile -ExecutionPolicy Bypass -Command "Get-CimInstance Win32_Process | Where-Object { (($_.Name -in @('STUXNET.exe','STUXNET_CORE.exe','STUXNET_VIEW.exe')) -and ($_.ExecutablePath -like ($env:DEMO_DIR + '*'))) -or ($_.CommandLine -like '*stuxnet_guard.ps1*') } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }" >nul 2>&1
+:: 4b. HENTIKAN PROSES DEMO LAMA (inti + viewer + watchdog STUXNET.exe lokal/EXE lama + python demo lama)
+powershell -NoProfile -ExecutionPolicy Bypass -Command "Get-CimInstance Win32_Process | Where-Object { ($_.Name -in @('STUXNET.exe','STUXNET_WATCHER.exe','STUXNET_CORE.exe','STUXNET_VIEW.exe')) -or ($_.Name -in @('python.exe','pythonw.exe') -and $_.CommandLine -like '*stuxnet_demo*') -or ($_.CommandLine -like '*stuxnet_guard.ps1*') } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }" >nul 2>&1
 timeout /t 1 /nobreak >nul
 
 :: 5. CEK PIL/PILLOW (runtime portable sudah bundling PIL; jangan auto-pip yang bikin nyangkut)

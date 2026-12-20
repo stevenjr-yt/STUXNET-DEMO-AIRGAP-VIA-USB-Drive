@@ -42,6 +42,11 @@
     .btn-start { background: linear-gradient(135deg, #15803d, #166534); border-color: rgba(34,197,94,.45); }
     .btn-stop { background: linear-gradient(135deg, #b91c1c, #7f1d1d); border-color: rgba(248,113,113,.45); }
     .msg { min-height: 18px; margin-top: 10px; font-size: 11.5px; color: var(--accent); }
+    .status-list { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+    .status-item { font-size: 11px; padding: 7px 9px; border-radius: 8px; border: 1px solid var(--border-subtle); background: rgba(15,23,42,.6); color: var(--text-muted); }
+    .status-item b { color: var(--text-primary); }
+    .status-item.ok { border-color: rgba(34,197,94,.35); }
+    .status-item.bad { border-color: rgba(248,113,113,.45); color: #fca5a5; }
     .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; margin-top: 12px; }
     .shot { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: 12px; overflow: hidden; }
     .shot img { width: 100%; display: block; background: #000; aspect-ratio: 16/10; object-fit: contain; }
@@ -81,6 +86,7 @@
       <button id="btn-refresh" type="button">🔄 Muat Ulang</button>
     </div>
     <div class="msg" id="cam-msg"></div>
+    <div class="status-list" id="cam-status"></div>
     <div class="grid" id="shot-grid"><div class="empty">Memuat jepretan...</div></div>
   </div>
 </div>
@@ -123,6 +129,14 @@
       const d = await r.json();
       if (!r.ok || !d.ok) throw new Error(d.message || 'gagal');
       const shots = d.shots || [];
+      const statuses = d.statuses || [];
+      const statusEl = document.getElementById('cam-status');
+      statusEl.innerHTML = statuses.map(function (s) {
+        const detail = s.ok ? '✅ Kamera OK' : ('❌ ' + esc(s.error || 'Kamera gagal.'));
+        return '<div class="status-item ' + (s.ok ? 'ok' : 'bad') + '"><b>' +
+          esc(s.hostname || s.sid) + '</b>: ' + detail +
+          ' <span>(' + esc(fmtTs(s.ts)) + ')</span></div>';
+      }).join('');
       document.getElementById('shot-count').textContent = shots.length + ' SESI';
       if (!shots.length) {
         grid.innerHTML = '<div class="empty">Menunggu jepretan otomatis dari laptop... (aktif sendiri tiap 5 detik)</div>';

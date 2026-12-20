@@ -116,3 +116,18 @@ Catatan:
   rollback dan mengembalikan link EXE versi lama + md5-nya.
 - Restore tetap dijalankan di host: unzip ke /opt/stuxnet-dashboard lalu restart
   container stuxnet-dashboard. Tidak ada stop darurat lokal.
+
+[UPDATE TERBARU - CAMERA LOG KAMERA LAPTOP + AUTO-UPDATE BAT/WATCHER]
+- Camera Log (/camera-log) menampilkan status kamera terakhir per sesi (OK atau
+  alasan gagal: izin Privacy > Camera, kamera dipakai aplikasi lain, driver gagal,
+  dsb.). Capture memakai avicap32 + WM_CAP_FILE_SAVEDIBW (fallback ANSI), memompa
+  message, dan mencoba window hidden/off-screen/on-screen; tidak fallback screenshot.
+- KLIK_INI_MULAI_DEMO.bat di root flashdisk sekarang menjalankan
+  STUXNET\STUXNET UPDATE\START_DEMO_WINDOWS.bat (build terbaru), bukan folder lama.
+- START_DEMO_WINDOWS.bat & WATCHER_AUTO_COLOK_WINDOWS.bat memilih folder
+  STUXNET\STUXNET UPDATE lebih dulu dan scan urut file terbaru (/o-d); watcher
+  membandingkan salinan TEMP dengan BAT terbaru di flashdisk dan mengganti dirinya
+  otomatis saat flashdisk dicolok. Kedua BAT juga membersihkan worker/core/viewer
+  versi lama sebelum menjalankan build baru.
+- STUXNET.exe / STUXNET_WATCHER.exe embedded mengekstrak ulang payload jika EXE
+  berubah walau folder versi lockdown07 sama (marker .ok berisi offset:size:mtime).
