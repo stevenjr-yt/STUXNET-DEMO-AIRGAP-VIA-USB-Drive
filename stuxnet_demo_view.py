@@ -159,19 +159,24 @@ def render(d, tick):
 def main():
     tick = 0
     missing = 0
+    ever_connected = False
     while True:
         if quit_pressed():
             break
         port, d = status()
         clear_screen()
         if not d:
-            missing += 1
-            if missing >= 8:
-                print("Koneksi sesi ditutup. Menutup jendela viewer...")
-                time.sleep(1.0)
-                break
+            # Sebelum inti pernah terjangkau, jangan tutup viewer sendiri:
+            # startup inti (runtime dari flashdisk) bisa lambat.
+            if ever_connected:
+                missing += 1
+                if missing >= 8:
+                    print("Koneksi sesi ditutup. Menutup jendela viewer...")
+                    time.sleep(1.0)
+                    break
             print("%s   Menunggu proses inti (STUXNET_CORE.exe --headless) di port 8080 ...%s" % (CLR_YELLOW, CLR_RESET))
         else:
+            ever_connected = True
             missing = 0
             render(d, tick)
             tick += 1

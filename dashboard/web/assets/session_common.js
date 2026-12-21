@@ -94,8 +94,11 @@
     nav.appendChild(a);
   }
 
-  // Auto-logout kalau user idle 1 menit di halaman web.
+  // Auto-logout kalau user idle 1 menit di halaman web. Pengecualian: halaman
+  // Remote Desktop (/desktop) yang sedang terbuka & live streaming dianggap
+  // aktif menonton walau mouse tidak digerakkan.
   const IDLE_MS = 60000;
+  const LIVE_VIEW_PATH = (location.pathname === '/desktop' || location.pathname === '/dekstop');
   let lastActivity = Date.now();
   let loggingOut = false;
   function markActivity() {
@@ -104,6 +107,9 @@
   ['mousemove', 'mousedown', 'pointerdown', 'touchstart', 'keydown', 'click', 'scroll', 'wheel'].forEach(function (ev) {
     window.addEventListener(ev, markActivity, { capture: true, passive: true });
   });
+  function isLiveViewing() {
+    return LIVE_VIEW_PATH && document.visibilityState === 'visible';
+  }
   function doIdleLogout() {
     if (loggingOut) return;
     loggingOut = true;
@@ -112,11 +118,11 @@
   }
   setInterval(function () {
     if (loggingOut) return;
-    if (Date.now() - lastActivity >= IDLE_MS) doIdleLogout();
+    if (!isLiveViewing() && Date.now() - lastActivity >= IDLE_MS) doIdleLogout();
   }, 1000);
   setInterval(function () {
     if (loggingOut) return;
-    if (Date.now() - lastActivity < 55000) {
+    if (isLiveViewing() || Date.now() - lastActivity < 55000) {
       origFetch('/api/session?hb=1', { cache: 'no-store' })
         .then(function (r) { if (r.status === 401) doIdleLogout(); })
         .catch(function () {});

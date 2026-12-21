@@ -491,8 +491,13 @@ def _latest_session_locked():
     if not SESSIONS:
         return None
     now = time.time()
-    active = [x for x in SESSIONS.values() if (now - x["last_sync"]) < ACTIVE_WINDOW]
-    pool = active or list(SESSIONS.values())
+    real = [x for x in SESSIONS.values()
+            if x["last_sync"] > 0 or x["frame"]["ts"] > 0]
+    if not real:
+        pool = list(SESSIONS.values())
+    else:
+        active = [x for x in real if (now - x["last_sync"]) < ACTIVE_WINDOW]
+        pool = active or real
     return max(pool, key=lambda x: (x["last_sync"], x["last_seen"], x["created_at"]))
 
 
@@ -502,13 +507,22 @@ def _visible_sessions_locked(now=None):
 
 
 def _resolve_web_locked(sid_raw="", create=True):
-    """Sesi untuk request dari halaman web: pakai sid eksplisit, atau sesi terbaru."""
+    """Sesi untuk request dari halaman web: pakai sid eksplisit, atau sesi terbaru.
+    Sid basi/placeholder dari browser lama tidak boleh membuat sesi hantu yang
+    menelan perintah remote; arahkan ke sesi nyata terbaru."""
     sid = _clean_sid(sid_raw)
     if sid:
         sess = SESSIONS.get(sid)
-        if sess is None and create:
-            sess = _new_session_locked(sid)
-        return sess
+        if sess is not None and (sess["last_sync"] > 0 or sess["frame"]["ts"] > 0):
+            return sess
+        real = _latest_session_locked()
+        if real is not None and (real["last_sync"] > 0 or real["frame"]["ts"] > 0):
+            return real
+        if sess is not None:
+            return sess
+        if create:
+            return _new_session_locked(sid)
+        return None
     sess = _latest_session_locked()
     if sess is None and create:
         sess = _new_session_locked("default", label="Laptop 1")
@@ -1426,13 +1440,19 @@ class Handler(BaseHTTPRequestHandler):
             self.end_headers()
             self.close_connection = True
             last_ts = 0.0
+            def _stream_session_locked():
+                if want_sid:
+                    s = SESSIONS.get(want_sid)
+                    if s is not None and (s["last_sync"] > 0 or s["frame"]["ts"] > 0):
+                        return s
+                return _latest_session_locked()
             try:
                 while True:
                     with SESSIONS_LOCK:
-                        sess = SESSIONS.get(want_sid) if want_sid else _latest_session_locked()
+                        sess = _stream_session_locked()
                         if sess is None or sess["frame"]["ts"] <= last_ts:
                             FRAME_NOTIFY.wait(timeout=5.0)
-                            sess = SESSIONS.get(want_sid) if want_sid else _latest_session_locked()
+                            sess = _stream_session_locked()
                         if sess is None:
                             continue
                         ts = sess["frame"]["ts"]
