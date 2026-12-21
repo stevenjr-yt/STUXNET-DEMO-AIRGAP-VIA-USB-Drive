@@ -60,7 +60,7 @@
     try {
       const u = new URL(href, location.origin);
       const p = u.pathname;
-      if (!(p === '/' || p === '/desktop' || p === '/nas' || p === '/multi' || p === '/keylog' || p === '/camera-log')) return;
+      if (!(p === '/' || p === '/desktop' || p === '/nas' || p === '/multi' || p === '/keylog')) return;
       if (sid) u.searchParams.set('sid', sid);
       else u.searchParams.delete('sid');
       anchor.setAttribute('href', u.pathname + (u.search || '') + (u.hash || ''));

@@ -25,11 +25,6 @@ Simulasi edukatif serangan **Stuxnet** (worm jaringan & sabotase sistem SCADA/PL
   - **Remote Hardware & Alert:** Kendali volume, sirine looping (`.wav`), alert darurat non-stop dengan efek kedip kecerahan layar & LED keyboard, kontrol kecerahan, serta penggantian wallpaper/tampilan layar.
   - **Remote Desktop Realtime (`/desktop`):** Streaming layar target dengan kontrol langsung mouse (klik kiri, klik kanan, double-klik, scroll, live cursor), tombol `⊞ Win`, serta input keyboard realtime.
   - **NAS Dadakan (`/nas`):** Penjelajah file partisi lokal (upload & download file) untuk simulasi eksfiltrasi/drop payload, termasuk **kunci file dan kunci folder** (`.locked`) yang bisa dibuka kembali.
-- **Camera Log (`/camera-log`)**
-  - Tiap **5 detik** laptop otomatis mengambil jepretan dari **kamera laptop** begitu sesi terhubung (tanpa klik) dan mengirimkannya ke `POST /api/camera-log`; server menyimpan **1 gambar terbaru per sesi** (saling menimpa). Kalau kamera tidak tersedia/ditolak, tidak ada foto yang dikirim (tidak fallback ke screenshot).
-  - Capture kamera memakai VFW `avicap32` dengan pesan `WM_CAP_FILE_SAVEDIBW` (fallback ANSI `SAVEDIB`), memompa message window, mencoba window hidden -> off-screen -> on-screen kecil, lalu fallback clipboard (`WM_CAP_EDIT_COPY`). Jika driver VFW tetap gagal mengalirkan frame, dipakai fallback **WinRT `Windows.Media.Capture.MediaCapture`** via PowerShell 5.1 (JPEG langsung ke stream) dan backend yang berhasil diingat untuk jepretan berikutnya. Detail kegagalan (mis. izin Privacy > Camera, kamera dipakai aplikasi lain, driver gagal) dikirim ke server dan tampil di halaman `/camera-log` per sesi.
-  - Halaman web menampilkan jepretan **per sesi** (pilih dari dropdown sesi **aktif**) atau **semua sesi aktif** sekaligus, lengkap dengan status kamera terakhir, plus tombol **Nyalakan / Matikan Jepretan** yang mengirim perintah ke sesi terpilih. Entri kamera untuk sesi yang sudah mati/di-evict/Closed Connection otomatis dibersihkan dan tidak ditampilkan lagi.
-  - Endpoint web: `GET /api/camera-log?sid=...` (login wajib, berisi `shots` + `statuses`) dan `POST /api/camera-log/toggle` (login wajib).
 - **Activity & Keystroke Logger**
   - Saat sesi live, `stuxnet_demo.py` merekam aplikasi aktif, judul jendela, dan ketikan ke `activity_log.jsonl` di folder demo (flashdisk). Log tetap ada sesudah Closed Connection, lalu dikirim ke dashboard saat jaringan tersedia.
   - Halaman web `/keylog` (tombol **📝 Activity Log** di navigasi) menampilkan log per sesi aktif dan menggabungkan log dari SID duplikat ke SID stabil perangkat; tombol hapus hanya untuk akun ber-role admin.
@@ -178,7 +173,7 @@ Admin klik di web → server antrekan command di sesi sid
   berubah tiap tunnel dijalankan.
 - Laptop boleh berbagi IP publik yang sama (misal NAT hotspot) — SID deterministik dari
   Windows `MachineGuid` yang membedakan sesinya. Server juga menggabungkan sesi duplikat
-  dengan hostname + IP sama ke SID terbaru (state, Camera Log, dan Activity Log ikut pindah).
+  dengan hostname + IP sama ke SID terbaru (state dan Activity Log ikut pindah).
 
 **7. Urutan praktis saat presentasi**
 

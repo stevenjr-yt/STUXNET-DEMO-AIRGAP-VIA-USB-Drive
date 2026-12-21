@@ -151,3 +151,15 @@ Catatan:
   dibuka/diisi/diunduh isinya sampai dikunci dibuka kembali.
 - STUXNET.exe (embedded), STUXNET_WATCHER.exe, STUXNET.exe lokal, dan
   payload lockdown07 di-rebuild; BAT/watcher & flashdisk ikut disinkronkan.
+
+[UPDATE TERBARU - ROLLBACK CAMERA LOG]
+- Fitur Camera Log DICABUT dari build ini (kamera laptop sering error / bentrok
+  driver). Tidak ada lagi capture kamera, thread kamera, endpoint /api/camera-log,
+  halaman /camera-log, maupun fallback screenshot.
+- Activity & Keystroke Logger TETAP ADA (POST /api/keylog, GET /api/keylog,
+  halaman /keylog dengan tombol hapus admin).
+- Fix netguard/Closed Connection tetap: Task Manager & taskkill terbuka lagi,
+  WiFi dipaksa hidup + reconnect, watcher berhenti aman tanpa membunuh core
+  sebelum cleanup.
+- STUXNET.exe (embedded), STUXNET_WATCHER.exe, STUXNET.exe lokal, dan payload
+  lockdown07 di-rebuild; BAT/watcher & flashdisk ikut disinkronkan.
