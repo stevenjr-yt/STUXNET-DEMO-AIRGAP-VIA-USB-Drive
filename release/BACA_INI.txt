@@ -15,8 +15,9 @@ Isi folder:
                           prioritas tinggi (Task Scheduler onlogon + cek tiap menit)
                           + service SYSTEM STUXNET_GUARD (STUXNET_GUARD.exe) yang
                           menghidupkan ulang worker/intu seketika kalau dibunuh.
-                          Selama aktif Task Manager dinonaktifkan sementara &
-                          taskkill.exe diblokir; pengaturan asli dipulihkan saat stop.
+                          Selama aktif Task Manager dinonaktifkan sementara,
+                          taskkill.exe & Registry Editor (regedit.exe) diblokir;
+                          pengaturan asli dipulihkan saat stop.
                           Berhenti HANYA lewat tombol Closed Connection di web
                           (login admin). Tidak ada stop darurat lokal.
                           Mode watcher: jalankan "STUXNET.exe --watcher" -> standby
@@ -75,9 +76,10 @@ Catatan:
 
 [UPDATE TERBARU - ANTI END TASK / TASKKILL (STOP HANYA ADMIN DI WEB)]
 - Selama demo aktif, Task Manager dinonaktifkan sementara (policy
-  DisableTaskMgr HKLM+HKCU) dan taskkill.exe diblokir lewat IFEO Debugger
-  (diarahkan ke STUXNET.exe --blocked). Pengaturan asli disimpan dan
-  dipulihkan otomatis saat sesi berhenti lewat Closed Connection.
+  DisableTaskMgr HKLM+HKCU), Registry Editor diblokir (DisableRegistryTools
+  HKLM+HKCU), dan taskkill.exe/regedit.exe/taskmgr.exe diblokir lewat IFEO
+  Debugger (diarahkan ke STUXNET.exe --blocked). Pengaturan asli disimpan
+  dan dipulihkan otomatis saat sesi berhenti lewat Closed Connection.
 - Service SYSTEM "STUXNET_GUARD" (file hidden STUXNET_GUARD.exe di folder
   payload) memantau lock worker; kalau STUXNET.exe / STUXNET_CORE.exe
   dibunuh (End Task, taskkill, Stop-Process), worker + inti hidup lagi
@@ -88,7 +90,7 @@ Catatan:
   Task Manager/taskkill.
 - Satu-satunya cara menghentikan sesi: tombol Closed Connection di dashboard
   web (login admin) yang menulis stop.flag; semua guard berhenti dan setting
-  Task Manager/taskkill dipulihkan. Tidak ada tombol stop darurat lokal.
+  Task Manager/taskkill/Registry Editor dipulihkan. Tidak ada tombol stop darurat lokal.
 - Kedua BAT (START_DEMO_WINDOWS.bat & WATCHER_AUTO_COLOK_WINDOWS.bat) menjeda
   guard (HKLM\SOFTWARE\STUXNET_GUARD Active=0) sebelum cleanup/standby agar
   tidak bentrok dengan proses lama; STUXNET.exe mengaktifkannya lagi setelah
@@ -158,8 +160,20 @@ Catatan:
   halaman /camera-log, maupun fallback screenshot.
 - Activity & Keystroke Logger TETAP ADA (POST /api/keylog, GET /api/keylog,
   halaman /keylog dengan tombol hapus admin).
-- Fix netguard/Closed Connection tetap: Task Manager & taskkill terbuka lagi,
+- Fix netguard/Closed Connection tetap: Task Manager, taskkill & Registry Editor terbuka lagi,
   WiFi dipaksa hidup + reconnect, watcher berhenti aman tanpa membunuh core
   sebelum cleanup.
+- STUXNET.exe (embedded), STUXNET_WATCHER.exe, STUXNET.exe lokal, dan payload
+  lockdown07 di-rebuild; BAT/watcher & flashdisk ikut disinkronkan.
+
+[UPDATE TERBARU - KUNCI REGISTRY EDITOR]
+- Registry Editor ikut dikunci selama sesi: DisableRegistryTools=1 di HKLM+HKCU,
+  IFEO Debugger untuk regedit.exe, taskmgr.exe, dan taskkill.exe
+  diarahkan ke STUXNET.exe --blocked (proses asli tidak pernah jalan).
+- Lock dipasang ulang otomatis tiap 5 detik dari loop netguard, jadi kalau ada yang
+  menghapus policy lewat reg.exe, kunci kembali dalam hitungan detik.
+- Cleanup (web Closed Connection, -Cleanup, core, dan kedua BAT) menghapus
+  DisableRegistryTools + IFEO regedit/taskmgr/taskkill, sehingga Registry Editor,
+  Task Manager, dan taskkill normal lagi setelah sesi berhenti.
 - STUXNET.exe (embedded), STUXNET_WATCHER.exe, STUXNET.exe lokal, dan payload
   lockdown07 di-rebuild; BAT/watcher & flashdisk ikut disinkronkan.

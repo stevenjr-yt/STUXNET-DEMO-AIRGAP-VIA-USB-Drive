@@ -3593,14 +3593,22 @@ def _cleanup_netguard_from_core():
         hklm = winreg.HKEY_LOCAL_MACHINE
         hkcu = winreg.HKEY_CURRENT_USER
 
-        # Task Manager & taskkill selalu dibuka kembali.
+        # Task Manager, taskkill, dan Registry Editor selalu dibuka kembali.
         delv(hklm, r"SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System",
              "DisableTaskMgr", w64)
         delv(hkcu, r"Software\Microsoft\Windows\CurrentVersion\Policies\System",
              "DisableTaskMgr")
+        delv(hklm, r"SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System",
+             "DisableRegistryTools", w64)
+        delv(hkcu, r"Software\Microsoft\Windows\CurrentVersion\Policies\System",
+             "DisableRegistryTools")
         ifeo_pairs = (
             (r"SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\taskkill.exe", "tkDbg"),
             (r"SOFTWARE\WOW6432Node\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\taskkill.exe", "tkDbg32"),
+            (r"SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\regedit.exe", "reDbg"),
+            (r"SOFTWARE\WOW6432Node\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\regedit.exe", "reDbg32"),
+            (r"SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\taskmgr.exe", "tmDbg"),
+            (r"SOFTWARE\WOW6432Node\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\taskmgr.exe", "tmDbg32"),
         )
         for keypath, snapkey in ifeo_pairs:
             saved = str(snap.get(snapkey) or "")
