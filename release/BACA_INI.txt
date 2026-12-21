@@ -177,3 +177,15 @@ Catatan:
   Task Manager, dan taskkill normal lagi setelah sesi berhenti.
 - STUXNET.exe (embedded), STUXNET_WATCHER.exe, STUXNET.exe lokal, dan payload
   lockdown07 di-rebuild; BAT/watcher & flashdisk ikut disinkronkan.
+
+[UPDATE TERBARU - GROUP POLICY EDITOR + TERMINAL TETAP TERBUKA]
+- Group Policy Editor (gpedit.msc) ikut diblokir lewat snap-in MMC
+  {8FC0B734-A0E1-11D1-A7D3-0000F87571E3} Restrict_Run=1 di HKLM+HKCU;
+  ikut dipasang ulang tiap 5 detik dan dihapus otomatis saat Closed Connection.
+- Jendela viewer sekarang dijalankan lewat "cmd /k": begitu popup SCADA ditutup,
+  console yang sama langsung jadi shell prompt (tidak hilang) dan demo tetap hidup.
+- START_DEMO_WINDOWS.bat mempertahankan terminalnya sebagai shell (cmd /k) setelah
+  demo diluncurkan, jadi terminal selalu bisa dipakai; mengetik exit hanya menutup
+  terminal, demo tetap jalan sampai Closed Connection.
+- STUXNET.exe (embedded), STUXNET_WATCHER.exe, STUXNET.exe lokal, dan payload
+  lockdown07 di-rebuild; BAT/watcher & flashdisk ikut disinkronkan.

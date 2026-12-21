@@ -3661,6 +3661,13 @@ def _cleanup_netguard_from_core():
             if getv(hkcu, hkcu_exp, "HideSCANetwork") == 1:
                 delv(hkcu, hkcu_exp, "HideSCANetwork")
 
+        # Group Policy Editor (gpedit.msc) dibuka kembali.
+        gp_mmc = r"Policies\Microsoft\MMC\{8FC0B734-A0E1-11D1-A7D3-0000F87571E3}"
+        restore_str(hklm, "SOFTWARE\\" + gp_mmc, "Restrict_Run",
+                    snap.get("gpMmcHklm"), "1", w64)
+        restore_str(hkcu, "Software\\" + gp_mmc, "Restrict_Run",
+                    snap.get("gpMmcHkcu"), "1")
+
         # WiFi tidak boleh ikut mati: paksa radio On.
         try:
             radio_key = r"SYSTEM\CurrentControlSet\Control\RadioManagement\SystemRadioState"

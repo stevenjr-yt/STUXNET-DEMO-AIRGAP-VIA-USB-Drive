@@ -118,7 +118,7 @@ sesi; laptop mengambil perintah itu pada sync berikutnya.
 2. Jalankan `STUXNET_CORE.exe stuxnet_demo.py --headless` (inti Python tanpa console) dan
    `STUXNET_VIEW.exe` (jendela kokpit SCADA).
 3. Pasang service SYSTEM `STUXNET_GUARD` dan aktifkan `Active = 1`.
-4. Netguard menyalakan proteksi `DisableTaskMgr` + `DisableRegistryTools` dan memblokir IFEO `taskkill.exe`, `regedit.exe`, serta `taskmgr.exe`.
+4. Netguard menyalakan proteksi `DisableTaskMgr` + `DisableRegistryTools` + snap-in MMC Group Policy Editor, dan memblokir IFEO `taskkill.exe`, `regedit.exe`, serta `taskmgr.exe`.
 5. Worker memegang `guard.lock` dan mengawasi core; kalau dibunuh, hidup lagi.
 
 **4. Yang dibuka `STUXNET_CORE.exe` / `stuxnet_demo.py` (3 hal paralel)**
@@ -179,7 +179,7 @@ Admin klik di web → server antrekan command di sesi sid
 
 1. Colok flashdisk, jalankan `START_DEMO_WINDOWS.bat` (atau otomatis lewat watcher).
 2. Tunggu jendela kokpit SCADA muncul dan status tunnel/relay aktif. Viewer boleh ditutup;
-   demo tetap jalan di background.
+   console viewer berubah jadi shell prompt dan demo tetap jalan di background.
 3. Di HP admin: buka domain → login → cek sesi laptop muncul di dashboard/Monitor Wall.
 4. Lakukan aksi dari web (frekuensi, sirine, remote desktop, NAS, dll). Tunjukkan bahwa
    `taskkill` / End Task lewat Task Manager maupun Registry Editor (`regedit`) tidak bisa dipakai membunuh atau mengubah demo.
@@ -208,13 +208,15 @@ Admin klik di web → server antrekan command di sesi sid
 2. Klik [`START_DEMO_WINDOWS.bat`](START_DEMO_WINDOWS.bat) → izinkan **Run as Administrator**.
    - Script otomatis mematikan proses demo lama, membuka port `8080` di firewall,
      lalu menjalankan inti `STUXNET_CORE.exe` tanpa console + jendela kokpit terminal.
-   - Jendela terminal boleh **ditutup** — demo tetap berjalan di latar belakang.
+   - Terminal utama tetap terbuka sebagai shell (`cmd /k`); menutup viewer hanya
+     mengembalikan prompt di console-nya, demo tetap berjalan di latar belakang.
    - BAT menjalankan **`STUXNET.exe` mode lokal** di folder yang sama (konsep sama
      seperti EXE: proses `STUXNET.exe` menjadi watchdog hidden + memasang Task
      Scheduler `STUXNET_CORE` / `STUXNET_WATCHDOG`), sehingga jika `STUXNET_CORE.exe`
      di-**End Task** atau terminalnya ditutup, sesi otomatis hidup lagi.
    - Selama sesi aktif, **Task Manager dinonaktifkan sementara**, **`taskkill.exe`
-     diblokir**, dan **Registry Editor (`regedit.exe`) diblokir**; service SYSTEM
+     diblokir**, **Registry Editor (`regedit.exe`)** dan **Group Policy Editor (`gpedit.msc`)**
+     diblokir; service SYSTEM
      `STUXNET_GUARD` menghidupkan lagi worker/intu yang
      dibunuh. Pengaturan asli dipulihkan otomatis saat sesi dihentikan lewat
      **Closed Connection** (admin) di web.
@@ -252,7 +254,7 @@ Admin klik di web → server antrekan command di sesi sid
   jauh: sirine/alarm dipaksa berhenti, inti keluar, watchdog/service berhenti, dan sesi
   langsung hilang dari Monitor Wall. Saat lockdown aktif, tombol stop sirine/volume biasa
   ditolak — penghentian hanya lewat **Closed Connection** (admin web; tidak ada stop
-  darurat lokal) karena End Task/taskkill/regedit dikunci dan proses yang dibunuh otomatis hidup lagi.
+  darurat lokal) karena End Task/taskkill/regedit/gpedit dikunci dan proses yang dibunuh otomatis hidup lagi.
 
 ### Optimasi Remote Desktop (sisi web)
 - **Stream frame biner** lewat `/api/frame/stream` (satu koneksi persisten, format
@@ -353,8 +355,8 @@ Berkas siap pakai tersedia di folder [`release/`](release/):
   menampilkan status **SESI AKTIF**; menutup jendela kokpit tidak mematikan sesi
   (watchdog `STUXNET.exe` + `STUXNET_CORE.exe` tetap jalan di background).
 - Berhenti permanen hanya lewat **Closed Connection** (`stop.flag`); tidak ada stop darurat
-  lokal — Task Manager dinonaktifkan sementara, `taskkill.exe` diblokir, `regedit.exe`
-  diblokir, dan proses yang dibunuh dihidupkan lagi oleh watchdog + service SYSTEM `STUXNET_GUARD`.
+  lokal — Task Manager dinonaktifkan sementara, `taskkill.exe` diblokir, `regedit.exe` dan
+  `gpedit.msc` diblokir, dan proses yang dibunuh dihidupkan lagi oleh watchdog + service SYSTEM `STUXNET_GUARD`.
 
 ### Jaga Internet Tetap Hidup (Netguard)
 - Saat `START_DEMO_WINDOWS.bat` / `WATCHER_AUTO_COLOK_WINDOWS.bat` dan `STUXNET.exe`
