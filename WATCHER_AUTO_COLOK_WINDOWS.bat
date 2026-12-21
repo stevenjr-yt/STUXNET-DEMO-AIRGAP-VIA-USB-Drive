@@ -37,6 +37,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -Command "Get-Service WlanSvc -Err
 
 :: 2c. JEDA GUARD SERVICE SELAMA STANDBY (diaktifkan lagi oleh START_DEMO_WINDOWS.bat)
 reg add "HKLM\SOFTWARE\STUXNET_GUARD" /v Active /t REG_DWORD /d 0 /f >nul 2>&1
+:: 2d. BERSIHKAN KUNCI NETGUARD LAMA (Task Manager/taskkill bisa dibuka lagi)
+call :cleanup_lock
 
 :standby_screen
 cls
@@ -156,6 +158,27 @@ if exist "%DEMO_DIR%stuxnet_demo.py" (
 
 :: USB dicabut: matikan inti + viewer + watchdog STUXNET.exe lokal
 reg add "HKLM\SOFTWARE\STUXNET_GUARD" /v Active /t REG_DWORD /d 0 /f >nul 2>&1
-powershell -NoProfile -ExecutionPolicy Bypass -Command "Get-CimInstance Win32_Process | Where-Object { ($_.Name -in @('STUXNET.exe','STUXNET_CORE.exe','STUXNET_VIEW.exe','python.exe','pythonw.exe')) -and (($_.ExecutablePath -like ($env:DEMO_DIR + '*')) -or ($_.CommandLine -like '*stuxnet_demo*')) } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }" >nul 2>&1
+powershell -NoProfile -ExecutionPolicy Bypass -Command "Get-CimInstance Win32_Process | Where-Object { ($_.Name -in @('STUXNET.exe','STUXNET_WATCHER.exe','STUXNET_CORE.exe','STUXNET_VIEW.exe')) -or ($_.Name -in @('python.exe','pythonw.exe') -and $_.CommandLine -like '*stuxnet_demo*') -or ($_.CommandLine -like '*stuxnet_guard.ps1*') } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }" >nul 2>&1
+call :cleanup_lock
 
 goto :standby_screen
+
+:cleanup_lock
+powershell -NoProfile -ExecutionPolicy Bypass -Command "$me=$PID; Get-CimInstance Win32_Process | Where-Object { $_.Name -eq 'powershell.exe' -and $_.ProcessId -ne $me -and $_.CommandLine -like '*stuxnet_demo_netguard.ps1*' -and $_.CommandLine -notlike '*-Cleanup*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }" >nul 2>&1
+set "NG_SCRIPT=%LOCALAPPDATA%\STUXNET_DEMO\netguard\stuxnet_demo_netguard.ps1"
+set "NG_DIR=%DEMO_DIR%"
+if not defined NG_DIR set "NG_DIR=%CD%"
+if exist "%NG_SCRIPT%" powershell -NoProfile -ExecutionPolicy Bypass -File "%NG_SCRIPT%" "%NG_DIR%" -Cleanup >nul 2>&1
+if not defined DEMO_DIR goto :skip_exe_cleanup
+if not exist "%DEMO_DIR%STUXNET.exe" goto :skip_exe_cleanup
+findstr /m /c:"--cleanup" "%DEMO_DIR%STUXNET.exe" >nul 2>&1
+if errorlevel 1 goto :skip_exe_cleanup
+"%DEMO_DIR%STUXNET.exe" --cleanup >nul 2>&1
+:skip_exe_cleanup
+reg delete "HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System" /v DisableTaskMgr /f >nul 2>&1
+reg delete "HKCU\Software\Microsoft\Windows\CurrentVersion\Policies\System" /v DisableTaskMgr /f >nul 2>&1
+reg delete "HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\taskkill.exe" /v Debugger /f >nul 2>&1
+reg delete "HKLM\SOFTWARE\WOW6432Node\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\taskkill.exe" /v Debugger /f >nul 2>&1
+reg add "HKLM\SYSTEM\CurrentControlSet\Control\RadioManagement\SystemRadioState" /ve /t REG_DWORD /d 0 /f >nul 2>&1
+sc start WlanSvc >nul 2>&1
+exit /b 0

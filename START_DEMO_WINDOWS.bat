@@ -57,6 +57,22 @@ if not defined PY_CMD set "PY_CMD=python"
 powershell -NoProfile -ExecutionPolicy Bypass -Command "Get-CimInstance Win32_Process | Where-Object { ($_.Name -in @('STUXNET.exe','STUXNET_WATCHER.exe','STUXNET_CORE.exe','STUXNET_VIEW.exe')) -or ($_.Name -in @('python.exe','pythonw.exe') -and $_.CommandLine -like '*stuxnet_demo*') -or ($_.CommandLine -like '*stuxnet_guard.ps1*') } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }" >nul 2>&1
 timeout /t 1 /nobreak >nul
 
+:: 4c. BERSIHKAN NETGUARD LAMA: matikan prosesnya, pulihkan Task Manager/taskkill/WiFi
+powershell -NoProfile -ExecutionPolicy Bypass -Command "$me=$PID; Get-CimInstance Win32_Process | Where-Object { $_.Name -eq 'powershell.exe' -and $_.ProcessId -ne $me -and $_.CommandLine -like '*stuxnet_demo_netguard.ps1*' -and $_.CommandLine -notlike '*-Cleanup*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }" >nul 2>&1
+set "NG_SCRIPT=%LOCALAPPDATA%\STUXNET_DEMO\netguard\stuxnet_demo_netguard.ps1"
+if exist "%NG_SCRIPT%" powershell -NoProfile -ExecutionPolicy Bypass -File "%NG_SCRIPT%" "%DEMO_DIR%" -Cleanup >nul 2>&1
+if not exist "%DEMO_DIR%STUXNET.exe" goto :skip_exe_cleanup
+findstr /m /c:"--cleanup" "%DEMO_DIR%STUXNET.exe" >nul 2>&1
+if errorlevel 1 goto :skip_exe_cleanup
+"%DEMO_DIR%STUXNET.exe" --cleanup >nul 2>&1
+:skip_exe_cleanup
+reg delete "HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System" /v DisableTaskMgr /f >nul 2>&1
+reg delete "HKCU\Software\Microsoft\Windows\CurrentVersion\Policies\System" /v DisableTaskMgr /f >nul 2>&1
+reg delete "HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\taskkill.exe" /v Debugger /f >nul 2>&1
+reg delete "HKLM\SOFTWARE\WOW6432Node\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\taskkill.exe" /v Debugger /f >nul 2>&1
+reg add "HKLM\SYSTEM\CurrentControlSet\Control\RadioManagement\SystemRadioState" /ve /t REG_DWORD /d 0 /f >nul 2>&1
+sc start WlanSvc >nul 2>&1
+
 :: 5. CEK PIL/PILLOW (runtime portable sudah bundling PIL; jangan auto-pip yang bikin nyangkut)
 echo.
 echo =======================================================================
