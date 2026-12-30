@@ -59,7 +59,7 @@ Console lokal di `http://IP-LAPTOP:8080` tetap tersedia. Selain itu, selama demo
 `stuxnet_demo.py` otomatis membuka koneksi keluar ke:
 
 ```
-https://stuxnet.cysecdarmajaya.my.id
+https://stuxnet.stevenjr.my.id
 ```
 
  dan melakukan tiga hal:
@@ -101,7 +101,7 @@ sesi; laptop mengambil perintah itu pada sync berikutnya.
 1. Laptop demo tersambung internet (WiFi/hotspot). Jalur utama ke dashboard lewat internet.
 2. Flashdisk ter-update dicolok (isi `STUXNET UPDATE`: `STUXNET.exe` lokal, `stuxnet_demo.py`,
    `python_runtime`, `cloudflared.exe`).
-3. Server dashboard online di `https://stuxnet.cysecdarmajaya.my.id` (cek `/api/health` → `ok: true`).
+3. Server dashboard online di `https://stuxnet.stevenjr.my.id` (cek `/api/health` → `ok: true`).
 
 **2. `START_DEMO_WINDOWS.bat`**
 
@@ -145,7 +145,7 @@ sesi; laptop mengambil perintah itu pada sync berikutnya.
 
 1. `/api/sync` dari laptop disimpan sebagai sesi per `sid`: telemetri, `last_sync`, antrean
    `pending_actions`, antrean `remote_commands`, hasil command, frame terakhir.
-2. Admin buka `https://stuxnet.cysecdarmajaya.my.id` → diarahkan ke `/login`, login pakai
+2. Admin buka `https://stuxnet.stevenjr.my.id` → diarahkan ke `/login`, login pakai
    akun web (cookie session, auto-logout kalau idle 60 detik).
 3. Halaman yang tersedia: `/` dashboard SCADA, `/multi` **Monitor Wall** (daftar semua sesi
    + preview live + tombol **Closed Connection**), `/desktop` remote desktop
@@ -167,7 +167,7 @@ Admin klik di web → server antrekan command di sesi sid
 
 **6. Soal "IP luar"**
 
-- Domain `stuxnet.cysecdarmajaya.my.id` = titik publik di server (`103.134.16.199`), bukan di laptop.
+- Domain `stuxnet.stevenjr.my.id` = titik publik di server (`103.134.16.199`), bukan di laptop.
 - Akses LAN (`http://192.168.x.x:8080`) hanya untuk HP yang satu WiFi dengan laptop.
 - URL `trycloudflare.com` = akses darurat ke server lokal laptop dari internet; URL acak dan
   berubah tiap tunnel dijalankan.
@@ -194,7 +194,7 @@ Admin klik di web → server antrekan command di sesi sid
 
 **8. Kalau di kelas tidak muncul di dashboard**
 
-1. Cek laptop benar-benar ada internet (buka `https://stuxnet.cysecdarmajaya.my.id/api/health`).
+1. Cek laptop benar-benar ada internet (buka `https://stuxnet.stevenjr.my.id/api/health`).
 2. Jalankan ulang dari flashdisk ter-update, tunggu ±5–10 detik.
 3. Cek firewall/antivirus tidak memblokir `STUXNET_CORE.exe`/`STUXNET.exe` akses internet.
 4. Cek `/multi`; kalau laptop baru sync, sesi langsung muncul. Kalau sempat hilang, tunggu
@@ -220,7 +220,7 @@ Admin klik di web → server antrekan command di sesi sid
      `STUXNET_GUARD` menghidupkan lagi worker/intu yang
      dibunuh. Pengaturan asli dipulihkan otomatis saat sesi dihentikan lewat
      **Closed Connection** (admin) di web.
-3. Buka `https://stuxnet.cysecdarmajaya.my.id` dari HP/PC mana pun (internet), lalu login memakai akun yang diberikan operator.
+3. Buka `https://stuxnet.stevenjr.my.id` dari HP/PC mana pun (internet), lalu login memakai akun yang diberikan operator.
 4. Opsional: jalankan `WATCHER_AUTO_COLOK_WINDOWS.bat` untuk auto-start saat flashdisk dicolok.
 
 > Catatan audio: sirine & alert diputar lewat **Windows MCI** dengan cadangan `winsound`
@@ -346,7 +346,7 @@ Berkas siap pakai tersedia di folder [`release/`](release/):
   bisa menggantung — kalau PIL tidak ada, screenshot dinonaktifkan dan demo tetap jalan.
 - **Tampilan kokpit SCADA ori**: `STUXNET_VIEW.exe` (`stuxnet_demo_view.py`)
   menampilkan layar yang sama dengan `run_victim_cockpit_realtime()` asli —
-  IP lokal, NAS Dadakan, domain tetap `https://stuxnet.cysecdarmajaya.my.id`,
+  IP lokal, NAS Dadakan, domain tetap `https://stuxnet.stevenjr.my.id`,
   telemetri SCADA, monitor teknisi, kontrol hardware — datanya live dari
   `/api/status` inti yang tetap jalan headless di background.
 - **Watcher = jalur START yang sama**: saat flashdisk terdeteksi,

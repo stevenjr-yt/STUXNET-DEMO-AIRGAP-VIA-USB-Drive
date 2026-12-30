@@ -977,7 +977,7 @@ def _ldu_rollback_manifest(target=""):
         "package_sha256": sha,
         "package_size": size,
         "restore_command": (
-            "curl -k -H 'Cookie: <session>' 'https://stuxnet.cysecdarmajaya.my.id"
+            "curl -k -H 'Cookie: <session>' 'https://stuxnet.stevenjr.my.id"
             "/api/ldu/package?target=before_keylogger' -o /tmp/ldu_rollback.zip && "
             "unzip -o /tmp/ldu_rollback.zip -d /opt/stuxnet-dashboard && "
             "docker restart stuxnet-dashboard"
@@ -1035,9 +1035,9 @@ def api_index():
             {"method": "GET", "path": "/api/ldu/package?target=before_keylogger", "description": "Admin: unduh paket dashboard sebelum keylogger."},
         ],
         "examples": {
-            "curl_status": "curl https://stuxnet.cysecdarmajaya.my.id/api/status",
-            "curl_action": "curl -X POST -H 'Content-Type: application/json' -d '{\"action\":\"overspeed\"}' https://stuxnet.cysecdarmajaya.my.id/api/action",
-            "curl_command": "curl -X POST -H 'Content-Type: application/json' -d '{\"cmd\":\"keyboard\",\"params\":{\"act\":\"win\"}}' https://stuxnet.cysecdarmajaya.my.id/api/remote/command",
+            "curl_status": "curl https://stuxnet.stevenjr.my.id/api/status",
+            "curl_action": "curl -X POST -H 'Content-Type: application/json' -d '{\"action\":\"overspeed\"}' https://stuxnet.stevenjr.my.id/api/action",
+            "curl_command": "curl -X POST -H 'Content-Type: application/json' -d '{\"cmd\":\"keyboard\",\"params\":{\"act\":\"win\"}}' https://stuxnet.stevenjr.my.id/api/remote/command",
         },
     }
 

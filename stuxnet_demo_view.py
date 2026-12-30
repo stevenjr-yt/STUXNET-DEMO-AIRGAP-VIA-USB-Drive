@@ -32,7 +32,7 @@ CLR_WHITE = "\033[38;5;255m"
 
 PORTS = [8080, 8082, 8000, 8888, 5000]
 _cache = {"port": None}
-DOMAIN_FIXED = "https://stuxnet.cysecdarmajaya.my.id"
+DOMAIN_FIXED = "https://stuxnet.stevenjr.my.id"
 
 
 def clear_screen():

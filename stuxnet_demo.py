@@ -2820,7 +2820,7 @@ def run_victim_cockpit_realtime():
             print(f"{CLR_MAGENTA}{CLR_BOLD}      🌐 4. Akses Web Publik (Internet): {pub_url} {CLR_RESET}")
         else:
             print(f"{CLR_GRAY}      🌐 4. Akses Web Publik (Internet): {STATE.get('tunnel_status', 'Menghubungkan...')}{CLR_RESET}")
-        print(f"{CLR_CYAN}{CLR_BOLD}      🔗 5. Domain Tetap Server     : https://stuxnet.cysecdarmajaya.my.id {CLR_RESET}")
+        print(f"{CLR_CYAN}{CLR_BOLD}      🔗 5. Domain Tetap Server     : https://stuxnet.stevenjr.my.id {CLR_RESET}")
         print(f"{CLR_GRAY}         (Layar, mouse, keyboard, volume & wallpaper dikendalikan dari HP){CLR_RESET}")
         print(f"{CLR_BLUE}----------------------------------------------------------------------------------------{CLR_RESET}")
 
@@ -2940,7 +2940,7 @@ def banner():
         print(f"{CLR_CYAN}       Akses Lokal: http://127.0.0.1:{port_disp} {CLR_RESET}")
     print(f"{CLR_BLUE}----------------------------------------------------------------------------------------{CLR_RESET}\n")
 
-RELAY_BASE = "https://stuxnet.cysecdarmajaya.my.id"
+RELAY_BASE = "https://stuxnet.stevenjr.my.id"
 
 
 def _device_identity():

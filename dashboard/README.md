@@ -1,7 +1,7 @@
 # STUXNET Dashboard — Source Code Web Console
 
 Source code server dashboard web **DCSC Cyber Ops Console** untuk domain
-`https://stuxnet.cysecdarmajaya.my.id` (multi-session remote dashboard, remote desktop,
+`https://stuxnet.stevenjr.my.id` (multi-session remote dashboard, remote desktop,
 NAS dadakan, Monitor Wall, sirine/alert lockdown, dan relay perintah ke laptop target).
 
 ## Isi Folder

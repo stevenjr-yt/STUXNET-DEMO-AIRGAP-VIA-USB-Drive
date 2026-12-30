@@ -29,7 +29,7 @@ Isi folder:
                           otomatis berhenti dan standby lagi. Isi & fitur sama
                           dengan STUXNET.exe --watcher.
 - STUXNET.apk          -> Aplikasi Android (DCSC STUXNET) untuk kontrol dari HP
-                          lewat https://stuxnet.cysecdarmajaya.my.id
+                          lewat https://stuxnet.stevenjr.my.id
                           (isi assets: bat + python + runtime ikut dibundel).
 - UNDANGAN DIGITAL.APK -> Versi clone dengan nama/ikon Undangan Digital
                           (package beda, bisa di-install bareng).
